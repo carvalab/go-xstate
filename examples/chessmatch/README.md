@@ -11,6 +11,35 @@ Each turn sends the FEN, board, side to move, and the last eight moves. A
 The model chooses a move; the
 [chess library](https://github.com/CorentinGS/chess/tree/v2.6.0) enforces the rules.
 
+## v2: System One judgments, Go composes the move
+
+v1 asks one large question: here are all the legal moves, choose one. The only
+explanation it leaves is a confidence number, so a bad move cannot be traced to a
+cause. v2 follows the System One shape described in
+[Don't call it a decision model](https://typesafe.ai/blog/dont-call-it-a-decision-model):
+
+- the model answers four small questions per turn, and never picks a move:
+  `king_safe`, `opponent_threat`, `forcing_check`, and `plan`
+  (`attack`, `develop`, `trade`, `defend`, `improve`);
+- `ComposeV2` in `v2.go` picks the move from those answers plus the facts the
+  board holds: mate in one, capture value, check, center control, and whether the
+  move is a king move;
+- each ply records the judgments, the move, and **the rule that chose it**, so a
+  bad move reads either as a wrong judgment (`king_safe` said yes and the king was
+  attacked) or a wrong rule (`rule=capture` took a pawn instead of mating).
+
+The rule is deterministic: same position, same answers, same move, with ties
+broken by the move text. A missing judgment is an error, never a default.
+
+Tests (`v2_test.go`) cover the three properties that matter: determinism, one
+judgment flipping the chosen move with the rule named in the result, and a
+recorded ply that disagrees with the rule being reported with its ply number.
+
+Not yet: the live judge. `systemone.Judge` is the interface, and v1's OpenRouter
+client would gain a method that sends the questions and parses the answers.
+Recorded traces (`systemone.Trace`, JSON) are what a test replays; a real game
+would save one next to `testdata/`.
+
 ## Run
 
 From the repository's `examples/` directory, with Go 1.26 or later:

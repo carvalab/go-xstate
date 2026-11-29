@@ -10,6 +10,30 @@ rows 1–9, with `A1` at the bottom left. `X` represents Black and `O` White.
 Occupied points and placements repeating an earlier board are excluded.
 The choices are not ranked or filtered by a playing engine.
 
+## v2: System One judgments, Go composes the move
+
+v1 offers every legal intersection plus `pass`, 82 choices on an empty board. v2
+splits the turn the way
+[Don't call it a decision model](https://typesafe.ai/blog/dont-call-it-a-decision-model)
+describes:
+
+- the model answers four small questions and never picks a point:
+  `urgent_defense`, `opponent_strong`, `big_point`, and `plan`
+  (`expand`, `attack`, `defend`, `endgame`);
+- `ComposeV2` in `v2.go` chooses among legal points using facts the rules already
+  compute: groups with one liberty, liberties of the weakest group, space gained,
+  stones of the other color next to the point, and distance to the center;
+- each ply records the judgments, the point, and the rule that chose it, so a lost
+  game reads as a wrong judgment (the model said no group was urgent and one was
+  in atari) or a wrong rule (the rule took space while a group died).
+
+Judgments only change weights. They cannot make an illegal point legal, which is
+the boundary the article draws: code answers what it can answer exactly.
+
+Tests (`v2_test.go`) cover a group in atari being saved, an open board playing the
+center when `big_point` is yes, a missing judgment being an error, and a recorded
+ply that disagrees with the rule being reported.
+
 ## Run
 
 From `examples/`, with Go 1.26 or later, try the deterministic local demo:
