@@ -12,19 +12,20 @@ type Actor struct {
 	stopped  bool
 }
 
-// CreateActor returns an actor in its initial snapshot. Nothing runs until Start.
+// CreateActor runs the initial transition and returns the actor in its first
+// snapshot: entry actions run here, and eventless transitions settle, so
+// GetSnapshot matches what v6 reports before Start. Start marks the actor
+// running; Stop makes it single-use.
 func CreateActor(m *Machine) *Actor {
-	config := m.initialConfig()
-	return &Actor{
-		machine: m,
-		snapshot: &Snapshot{
-			Status:  StatusActive,
-			Context: m.context,
-			Value:   m.value(config),
-			machine: m,
-			config:  config,
-		},
+	s := m.newSnapshot()
+	runActions(m.root.entry, s, nil)
+	for _, atom := range s.config {
+		for _, n := range chainUnder(atom, m.root) {
+			runActions(n.entry, s, nil)
+		}
 	}
+	s = m.run(s, nil)
+	return &Actor{machine: m, snapshot: s}
 }
 
 // Start runs the entry actions of the initial configuration and marks the actor
@@ -38,10 +39,6 @@ func (a *Actor) Start() *Actor {
 		return a
 	}
 	a.started = true
-	runActions(a.machine.root.entry, a.snapshot, nil)
-	for _, atom := range a.snapshot.config {
-		runActions(atom.entry, a.snapshot, nil)
-	}
 	return a
 }
 
@@ -51,7 +48,7 @@ func (a *Actor) Send(event Event) {
 	if a.stopped {
 		return
 	}
-	next := a.machine.next(a.snapshot, event)
+	next := a.machine.run(a.snapshot, event)
 	if next == a.snapshot {
 		return
 	}

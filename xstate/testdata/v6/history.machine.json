@@ -1,0 +1,35 @@
+{
+  "id": "h",
+  "initial": "on",
+  "states": {
+    "on": {
+      "initial": "a",
+      "states": {
+        "a": {
+          "on": {
+            "NEXT": {
+              "target": "b"
+            }
+          }
+        },
+        "b": {},
+        "hist": {
+          "type": "history",
+          "target": "a"
+        }
+      },
+      "on": {
+        "OFF": {
+          "target": "off"
+        }
+      }
+    },
+    "off": {
+      "on": {
+        "BACK": {
+          "target": "on.hist"
+        }
+      }
+    }
+  }
+}

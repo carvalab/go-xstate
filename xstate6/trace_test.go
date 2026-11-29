@@ -39,7 +39,10 @@ type step struct {
 
 func TestOracleTraces(t *testing.T) {
 	dir := filepath.Join("..", "xstate", "testdata", "v6")
-	for _, name := range []string{"toggle", "parallel", "counter"} {
+	for _, name := range []string{
+		"toggle", "parallel", "counter",
+		"raise", "always", "done-event", "history", "multi-target",
+	} {
 		t.Run(name, func(t *testing.T) {
 			want, version := readOracle(t, dir, name)
 			got := runTrace(t, dir, name)

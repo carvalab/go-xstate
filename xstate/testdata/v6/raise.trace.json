@@ -1,0 +1,1 @@
+{"schemaVersion":1,"xstateVersion":"6.0.0-beta.6","command":"simulate","ok":true,"result":{"effectsExecuted":false,"trace":[{"event":null,"snapshot":{"value":"idle","context":{},"stateInputs":{},"status":"active"},"effects":[]},{"event":{"type":"SEND"},"snapshot":{"value":"next","context":{},"stateInputs":{},"status":"active"},"effects":[]}]}}

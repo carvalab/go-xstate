@@ -25,30 +25,47 @@ type Action func(s *Snapshot, event Event)
 // Guard decides whether a transition with the same event applies.
 type Guard func(s *Snapshot, event Event) bool
 
-// Transition is one entry of an `on` map. An empty Target makes it internal: the
-// configuration does not change.
+// Transition is one entry of an `on` map or of an `always` list. No target makes
+// it internal: the configuration does not change.
 type Transition struct {
 	Event   string
 	Target  string
+	Targets []string
+	// Matches filters an event by member values, as v6's lifecycle events do:
+	// on "xstate.done.state" with Matches{"stateId": "cart"}.
+	Matches map[string]any
 	Actions []Action
 	Guard   Guard
+}
+
+// targets returns every target of the transition.
+func (t Transition) targets() []string {
+	if len(t.Targets) > 0 {
+		return t.Targets
+	}
+	if t.Target == "" {
+		return nil
+	}
+	return []string{t.Target}
+}
+
+// accepts reports whether the transition applies to the event.
+func (t Transition) accepts(event Event) bool {
+	if t.Event != event.EventType() {
+		return false
+	}
+	for k, want := range t.Matches {
+		got, ok := event[k]
+		if !ok || !sameValue(got, want) {
+			return false
+		}
+	}
+	return true
 }
 
 // Transitions is an ordered list of transitions for one or more events. Order
 // decides which guard wins.
 type Transitions []Transition
-
-// For returns the transitions that apply to this event, in declaration order.
-func (ts Transitions) For(event Event) []Transition {
-	want := event.EventType()
-	out := make([]Transition, 0, len(ts))
-	for _, t := range ts {
-		if t.Event == want {
-			out = append(out, t)
-		}
-	}
-	return out
-}
 
 // Config describes a machine, or a nested state when used inside States.
 type Config struct {
@@ -59,6 +76,12 @@ type Config struct {
 	Context any
 	States  []StateConfig
 	On      Transitions
+	// Always runs while the state is active, without an event.
+	Always Transitions
+	// History is "shallow" or "deep" for a history state, and Target is the state
+	// it enters when no history was recorded.
+	History string
+	Target  string
 	Entry   []Action
 	Exit    []Action
 	Output  any
@@ -72,6 +95,11 @@ type StateConfig struct {
 	Initial string
 	States  []StateConfig
 	On      Transitions
+	Always  Transitions
+	// History is "shallow" or "deep" for a history state. Target is the state
+	// entered when no history was recorded, as v6 requires.
+	History string
+	Target  string
 	Entry   []Action
 	Exit    []Action
 	Output  any
@@ -105,6 +133,33 @@ func Assign(patch func(ctx any) map[string]any) Action {
 		s.Context = next
 	}
 }
+
+// Raise queues an event for the machine to process before the current macrostep
+// finishes. It is v6's enq.raise.
+func Raise(event Event) Action {
+	return func(s *Snapshot, _ Event) {
+		s.raised = append(s.raised, event)
+	}
+}
+
+// Emit records an event for the host. v6's enq.emit.
+func Emit(event Event) Action {
+	return func(s *Snapshot, _ Event) {
+		s.Emitted = append(s.Emitted, event)
+	}
+}
+
+// Log writes one line. v6's enq.log.
+func Log(message func(s *Snapshot, event Event) string) Action {
+	return func(s *Snapshot, event Event) {
+		if s.Logger != nil {
+			s.Logger(message(s, event))
+		}
+	}
+}
+
+// Custom runs a host function registered on Sources.
+func Custom(fn func(s *Snapshot, event Event)) Action { return fn }
 
 // Patch merges a fixed set of values into a map context.
 func Patch(values map[string]any) Action {

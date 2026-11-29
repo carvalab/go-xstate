@@ -1,0 +1,28 @@
+{
+  "id": "m",
+  "type": "parallel",
+  "states": {
+    "a": {
+      "initial": "a1",
+      "states": {
+        "a1": {},
+        "a2": {}
+      }
+    },
+    "b": {
+      "initial": "b1",
+      "states": {
+        "b1": {},
+        "b2": {}
+      }
+    }
+  },
+  "on": {
+    "JUMP": {
+      "target": [
+        "#m.a.a2",
+        "#m.b.b2"
+      ]
+    }
+  }
+}

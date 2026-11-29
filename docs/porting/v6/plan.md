@@ -1,9 +1,32 @@
 # XState v6 port plan
 
-Status: draft for the maintainer. Two rungs of the ladder are in: Go 1.27 is the
-floor, and `xstate6/` reproduces the three recorded v6 traces plus five translated
-`initial.test.ts` tests. Nothing else is implemented; `xstate/v6_json_trace_test.go`
-still records what the v5 engine does not do.
+Status: rungs 1 to 3 of the ladder are in. Go 1.27 is the floor in both modules, and
+`xstate6/` runs the machines below. The rest is planned, not written.
+
+| Implemented in `xstate6/` | Proof |
+| --- | --- |
+| atomic, compound, parallel, final states; nested values | 5 translated `initial.test.ts` tests, 3 traces |
+| v6 section 30 parallel region exits | `parallel` trace |
+| `always` (eventless), settling at creation | `always` trace |
+| `raise`, `emit`, `log`, `assign` actions; microstep loop | `raise` trace, effects test |
+| done events (`xstate.done.state` with `matches.stateId`) | `done-event` trace |
+| history states, shallow | `history` trace |
+| multiple targets | `multi-target` trace |
+| named guards from `Sources`, custom named actions | guard test |
+| `Select` (1.27 generic method), single-use actors | select and lifecycle tests |
+| persistence round trip | persist test |
+
+Not written, and what carries each one:
+
+| Feature | Why not yet |
+| --- | --- |
+| `invoke` and child actors | needs the actor system and a supervisor; rung 6 |
+| async logic (`createAsyncLogic`) | same rung; it is what `invoke` runs |
+| delays and `after` | needs a clock and a scheduler; rung 10 with durable timers |
+| actor systems, cross-actor `sendTo` | rung 9; the addressing model has to land first |
+| deep history | shallow is in and proven; deep needs the same recording, one flag |
+| `select`/`trigger` on the machine surface | `Actor.Select` is in; machine-level is cosmetic |
+| v6 persisted format and versions | our format is `xstate6/1`; v6's has a schema and children |
 
 Target: XState 6, tag `xstate@6.0.0-beta.6`, commit `fd16fbc` (2026-11-27).
 Base: this repo at `main`, engine `xstate/`, pinned to XState 5.33.2 at `38dcaff`.

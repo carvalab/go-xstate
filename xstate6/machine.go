@@ -26,9 +26,14 @@ type StateNode struct {
 	children []*StateNode
 	childMap map[string]*StateNode
 	on       map[string]Transitions
+	always   Transitions
+	history  string // "shallow", "deep", or ""
+	target   string // default target of a history state
 	entry    []Action
 	exit     []Action
 	output   any
+	// historyChild is the history state of this compound state, if it has one.
+	historyChild *StateNode
 }
 
 // CreateMachine builds a machine from a config. It panics on a config that cannot
@@ -83,6 +88,9 @@ func (m *Machine) build(parent *StateNode, states []StateConfig) {
 			parent:   parent,
 			childMap: map[string]*StateNode{},
 			on:       indexOn(sc.On),
+			always:   nonEmptyTransitions(sc.Always),
+			history:  sc.History,
+			target:   sc.Target,
 			entry:    sc.Entry,
 			exit:     sc.Exit,
 			output:   sc.Output,
@@ -94,12 +102,35 @@ func (m *Machine) build(parent *StateNode, states []StateConfig) {
 	}
 }
 
+// nonEmptyTransitions returns ts, or nil when it is empty, so a lookup can test
+// for nil instead of a length.
+func nonEmptyTransitions(ts Transitions) Transitions {
+	if len(ts) == 0 {
+		return nil
+	}
+	return ts
+}
+
 func (m *Machine) check(n *StateNode) {
 	for _, c := range n.children {
 		m.check(c)
 	}
 	if n.typ == "final" && (len(n.children) > 0 || len(n.on) > 0) {
 		panic("xstate6: final state " + pathOf(n) + " cannot declare children or transitions")
+	}
+	if n.typ == "history" {
+		if len(n.children) > 0 || len(n.on) > 0 {
+			panic("xstate6: history state " + pathOf(n) + " cannot declare children or transitions")
+		}
+		if n.target == "" {
+			panic("xstate6: history state " + pathOf(n) + " must declare a target")
+		}
+	}
+	if n.typ == "history" && n.history == "" {
+		n.history = "shallow"
+	}
+	if h := n.childMap["hist"]; h != nil && h.typ == "history" {
+		n.historyChild = h
 	}
 	if n.typ == "parallel" && n.initial != "" {
 		panic("xstate6: parallel state " + pathOf(n) + " cannot declare initial")
@@ -145,6 +176,8 @@ func (m *Machine) initialConfig() []*StateNode {
 // initial children, and for a parallel state, every region.
 func (m *Machine) enterLeaf(n *StateNode) []*StateNode {
 	switch {
+	case n.typ == "history":
+		return nil // entry through a history state goes through enterHistory
 	case n.typ == "parallel":
 		var out []*StateNode
 		for _, region := range n.children {
@@ -158,9 +191,38 @@ func (m *Machine) enterLeaf(n *StateNode) []*StateNode {
 	}
 }
 
+// enterHistory returns the nodes entered when a history state is the target.
+// Deep history restores the recorded configuration; shallow history restores the
+// recorded child and lets it start from its initial state, as in SCXML.
+func (m *Machine) enterHistory(s *Snapshot, h *StateNode) []*StateNode {
+	if h.history == "deep" {
+		if recorded := s.history[h]; len(recorded) > 0 {
+			return recorded
+		}
+	}
+	if child := s.shallow[h]; child != nil {
+		return m.enterLeaf(child)
+	}
+	if h.target != "" {
+		return m.enterLeaf(m.resolve(h, h.target))
+	}
+	return m.enterLeaf(h.parent)
+}
+
+// resolveAll resolves every target of a transition.
+func (m *Machine) resolveAll(source *StateNode, t Transition) []*StateNode {
+	var out []*StateNode
+	for _, target := range t.targets() {
+		if n := m.resolve(source, target); n != nil {
+			out = append(out, n)
+		}
+	}
+	return out
+}
+
 // resolve turns a transition target into a state node.
 // "#id" is absolute by id, ".child" starts at the source, anything else is a
-// dotted path from the source's parent.
+// dotted path from the source's parent. A history state resolves to itself.
 func (m *Machine) resolve(source *StateNode, target string) *StateNode {
 	if target == "" {
 		return nil

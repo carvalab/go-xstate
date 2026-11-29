@@ -1,0 +1,12 @@
+{
+  "id": "d",
+  "initial": "working",
+  "states": {
+    "working": {
+      "initial": "task",
+      "states": { "task": { "on": { "FINISH": { "target": "done" } } }, "done": { "type": "final" } },
+      "on": { "xstate.done.state": { "matches": { "stateId": "d.working" }, "target": "complete" } }
+    },
+    "complete": {}
+  }
+}

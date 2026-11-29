@@ -1,7 +1,9 @@
 package xstate6
 
 import (
+	"encoding/json"
 	"fmt"
+	"reflect"
 )
 
 // Status values, matching v6's snapshot.status.
@@ -17,9 +19,19 @@ type Snapshot struct {
 	Value   any
 	Context any
 	Output  any
+	// Emitted holds the events an action emitted for the host, in order.
+	Emitted []Event
+	// Logger receives Log actions. It may be nil.
+	Logger func(string)
 
 	machine *Machine
 	config  []*StateNode
+	// raised holds events queued during the current macrostep.
+	raised []Event
+	// history keeps the last active configuration of each history state.
+	history map[*StateNode][]*StateNode
+	// shallow keeps the last active direct child per history state.
+	shallow map[*StateNode]*StateNode
 }
 
 // Matches reports whether the value matches this snapshot, partially: "a"
@@ -35,7 +47,6 @@ func matchesValue(have, want any) bool {
 		case string:
 			return h == w
 		case map[string]any:
-			// A nested value matches its parent state by key.
 			_, ok := h[w]
 			return ok
 		}
@@ -65,6 +76,25 @@ func (s *Snapshot) String() string {
 	return fmt.Sprintf("value=%v context=%v status=%s", s.Value, s.Context, s.Status)
 }
 
+// clone copies the parts a transition may change, so a snapshot can be held by
+// subscribers while the actor moves on. The context is shared until an action
+// replaces it, which is why Assign copies the map it merges.
+func (s *Snapshot) clone() *Snapshot {
+	next := *s
+	next.config = append([]*StateNode(nil), s.config...)
+	next.Emitted = append([]Event(nil), s.Emitted...)
+	next.raised = nil
+	next.history = make(map[*StateNode][]*StateNode, len(s.history))
+	for k, v := range s.history {
+		next.history[k] = append([]*StateNode(nil), v...)
+	}
+	next.shallow = make(map[*StateNode]*StateNode, len(s.shallow))
+	for k, v := range s.shallow {
+		next.shallow[k] = v
+	}
+	return &next
+}
+
 // done reports whether a top-level final state is active, and returns its output.
 func (s *Snapshot) done() (bool, any) {
 	for _, atom := range s.config {
@@ -73,4 +103,32 @@ func (s *Snapshot) done() (bool, any) {
 		}
 	}
 	return false, nil
+}
+
+// sameValue compares two event or params values, including nested maps.
+func sameValue(a, b any) bool {
+	if reflect.DeepEqual(a, b) {
+		return true
+	}
+	// JSON numbers decode as float64 on one side and int on the other.
+	af, aok := asFloat(a)
+	bf, bok := asFloat(b)
+	return aok && bok && af == bf
+}
+
+func asFloat(v any) (float64, bool) {
+	switch n := v.(type) {
+	case float64:
+		return n, true
+	case float32:
+		return float64(n), true
+	case int:
+		return float64(n), true
+	case int64:
+		return float64(n), true
+	case json.Number:
+		f, err := n.Float64()
+		return f, err == nil
+	}
+	return 0, false
 }

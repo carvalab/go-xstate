@@ -1,0 +1,8 @@
+{
+  "id": "a",
+  "initial": "checking",
+  "states": {
+    "checking": { "always": [{ "target": "ready" }] },
+    "ready": {}
+  }
+}
