@@ -1,7 +1,9 @@
 # XState v6 port plan
 
-Status: draft for the maintainer. Nothing here is implemented except the slice in
-`xstate/v6_json_trace_test.go`.
+Status: draft for the maintainer. Two rungs of the ladder are in: Go 1.27 is the
+floor, and `xstate6/` reproduces the three recorded v6 traces plus five translated
+`initial.test.ts` tests. Nothing else is implemented; `xstate/v6_json_trace_test.go`
+still records what the v5 engine does not do.
 
 Target: XState 6, tag `xstate@6.0.0-beta.6`, commit `fd16fbc` (2026-11-27).
 Base: this repo at `main`, engine `xstate/`, pinned to XState 5.33.2 at `38dcaff`.

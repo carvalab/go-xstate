@@ -1,0 +1,125 @@
+package xstate6_test
+
+import (
+	"encoding/json"
+	"fmt"
+	"os"
+	"path/filepath"
+	"testing"
+
+	xs6 "github.com/nguyenvanduocit/go-xstate/xstate6"
+)
+
+// The trace fixtures are verbatim output of the XState 6 CLI:
+//
+//	node bin/xstate.js simulate <machine>.json <events>.json
+//
+// from the pinned beta. They live in ../xstate/testdata/v6 so the v5 engine and
+// this one are compared against the same oracle, not against copies.
+type oracle struct {
+	XStateVersion string `json:"xstateVersion"`
+	OK            bool   `json:"ok"`
+	Result        struct {
+		Trace []struct {
+			Event    any `json:"event"`
+			Snapshot struct {
+				Value   any    `json:"value"`
+				Context any    `json:"context"`
+				Status  string `json:"status"`
+			} `json:"snapshot"`
+		} `json:"trace"`
+	} `json:"result"`
+}
+
+type step struct {
+	Value   any
+	Context any
+	Status  string
+}
+
+func TestOracleTraces(t *testing.T) {
+	dir := filepath.Join("..", "xstate", "testdata", "v6")
+	for _, name := range []string{"toggle", "parallel", "counter"} {
+		t.Run(name, func(t *testing.T) {
+			want, version := readOracle(t, dir, name)
+			got := runTrace(t, dir, name)
+			if a, b := journal(got), journal(want); a != b {
+				t.Fatalf("differs from xstate %s\n got:\n%s\nwant:\n%s", version, a, b)
+			}
+		})
+	}
+}
+
+func runTrace(t *testing.T, dir, name string) []step {
+	t.Helper()
+	var raw map[string]any
+	read(t, filepath.Join(dir, name+".machine.json"), &raw)
+	machine, err := xs6.MachineFromJSON(raw)
+	if err != nil {
+		t.Fatalf("build %s: %v", name, err)
+	}
+	var events []map[string]any
+	read(t, filepath.Join(dir, name+".events.json"), &events)
+
+	actor := xs6.CreateActor(machine).Start()
+	defer actor.Stop()
+	out := []step{snapshotStep(actor.GetSnapshot())}
+	for _, e := range events {
+		actor.Send(xs6.Event(e))
+		out = append(out, snapshotStep(actor.GetSnapshot()))
+	}
+	return out
+}
+
+func snapshotStep(s *xs6.Snapshot) step {
+	return step{Value: normalize(s.Value), Context: normalize(s.Context), Status: s.Status}
+}
+
+// normalize moves both sides into one value space: JSON numbers decode to float64.
+func normalize(v any) any {
+	if v == nil {
+		return map[string]any{}
+	}
+	raw, err := json.Marshal(v)
+	if err != nil {
+		return v
+	}
+	var out any
+	if err := json.Unmarshal(raw, &out); err != nil {
+		return v
+	}
+	return out
+}
+
+func readOracle(t *testing.T, dir, name string) ([]step, string) {
+	t.Helper()
+	var o oracle
+	read(t, filepath.Join(dir, name+".trace.json"), &o)
+	if !o.OK {
+		t.Fatalf("%s trace is not an ok simulate result", name)
+	}
+	out := make([]step, 0, len(o.Result.Trace))
+	for _, s := range o.Result.Trace {
+		out = append(out, step{Value: normalize(s.Snapshot.Value), Context: normalize(s.Snapshot.Context), Status: s.Snapshot.Status})
+	}
+	return out, o.XStateVersion
+}
+
+func read(t *testing.T, path string, out any) {
+	t.Helper()
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatalf("read %s: %v", path, err)
+	}
+	if err := json.Unmarshal(raw, out); err != nil {
+		t.Fatalf("decode %s: %v", path, err)
+	}
+}
+
+func journal(steps []step) string {
+	s := ""
+	for i, st := range steps {
+		s += fmt.Sprintf("%d %v %v %s\n", i, st.Value, st.Context, st.Status)
+	}
+	return s
+}
