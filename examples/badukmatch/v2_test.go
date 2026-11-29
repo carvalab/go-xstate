@@ -7,9 +7,8 @@ import (
 	"github.com/nguyenvanduocit/go-xstate/examples/internal/systemone"
 )
 
-func answer(plan string, urgent, strong, big string) []systemone.Judgment {
+func answer(plan string, strong, big string) []systemone.Judgment {
 	return []systemone.Judgment{
-		{Question: QUrgentDefense, Answer: urgent, Reason: "sample"},
 		{Question: QOpponentStrong, Answer: strong, Reason: "sample"},
 		{Question: QBigPoint, Answer: big, Reason: "sample"},
 		{Question: QPlan, Answer: plan, Reason: "sample"},
@@ -41,7 +40,7 @@ func atariPosition(t *testing.T) position {
 // JS: (Go-only, v2) a group in atari is saved, and the trace says which rule did it
 func TestV2_SavesGroupInAtari(t *testing.T) {
 	p := atariPosition(t)
-	decision, err := ComposeV2(p, answer(PlanDefend, "yes", "no", "no"))
+	decision, facts, err := ComposeV2(p, answer(PlanDefend, "no", "no"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -51,6 +50,10 @@ func TestV2_SavesGroupInAtari(t *testing.T) {
 	if decision.Rule != "save-atari" {
 		t.Fatalf("rule = %q, want save-atari", decision.Rule)
 	}
+	// A fact chose this move: code saw the group in atari, the model was not asked.
+	if facts.GroupsInAtari != 1 {
+		t.Fatalf("facts.GroupsInAtari = %d, want 1", facts.GroupsInAtari)
+	}
 	if _, err := p.play(decision.Move); err != nil {
 		t.Fatalf("the chosen move must be legal: %v", err)
 	}
@@ -59,18 +62,21 @@ func TestV2_SavesGroupInAtari(t *testing.T) {
 // JS: (Go-only, v2) an open board plays toward the center when big_point is yes
 func TestV2_EmptyBoardPlaysCenter(t *testing.T) {
 	p := newPosition(9)
-	decision, err := ComposeV2(p, answer(PlanExpand, "no", "no", "yes"))
+	decision, facts, err := ComposeV2(p, answer(PlanExpand, "no", "yes"))
 	if err != nil {
 		t.Fatal(err)
 	}
 	if decision.Move != "E5" {
 		t.Fatalf("move = %s, want E5", decision.Move)
 	}
+	if facts.MyStones != 0 || facts.OpponentStones != 0 || facts.GroupsInAtari != 0 {
+		t.Fatalf("facts = %+v, want an empty board", facts)
+	}
 }
 
 // JS: (Go-only, v2) a missing judgment is an error, never a silent default
 func TestV2_MissingJudgmentIsAnError(t *testing.T) {
-	_, err := ComposeV2(newPosition(9), []systemone.Judgment{{Question: QPlan, Answer: PlanExpand}})
+	_, _, err := ComposeV2(newPosition(9), []systemone.Judgment{{Question: QPlan, Answer: PlanExpand}})
 	var missing *systemone.MissingError
 	if !errors.As(err, &missing) {
 		t.Fatalf("err = %v, want a MissingError", err)
@@ -85,7 +91,7 @@ func TestV2_TraceMismatchIsReported(t *testing.T) {
 		Plies: []systemone.Ply{{
 			Number:    1,
 			Side:      "black",
-			Judgments: answer(PlanExpand, "no", "no", "yes"),
+			Judgments: answer(PlanExpand, "no", "yes"),
 			Move:      "D4", // the rule picks E5 on an open board
 			Rule:      "shape",
 		}},

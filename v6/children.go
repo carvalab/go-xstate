@@ -21,7 +21,7 @@ type ChildSpec struct {
 func (a *Actor) newChild(id string, spec ChildSpec) *Actor {
 	machine := spec.Machine
 	if spec.Input != nil {
-		machine = machine.withContext(spec.Input)
+		machine = machine.WithContext(spec.Input)
 	}
 	child := CreateActor(machine)
 	child.parent = a
@@ -30,9 +30,9 @@ func (a *Actor) newChild(id string, spec ChildSpec) *Actor {
 	return child
 }
 
-// withContext returns a copy of the machine with a different root context, so one
-// definition can run many children with different inputs.
-func (m *Machine) withContext(context any) *Machine {
+// WithContext returns a copy of the machine with a different root context, so one
+// definition can run with different data, as a child does with its input.
+func (m *Machine) WithContext(context any) *Machine {
 	copy := *m
 	copy.context = context
 	return &copy

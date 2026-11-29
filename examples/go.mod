@@ -5,6 +5,7 @@ go 1.27
 require (
 	github.com/corentings/chess/v2 v2.6.0
 	github.com/nguyenvanduocit/go-xstate v0.0.0
+	github.com/nguyenvanduocit/go-xstate/v6 v6.0.0-beta.1
 	github.com/stretchr/testify v1.12.1
 	go.mongodb.org/mongo-driver/v2 v2.9.1
 )
@@ -22,3 +23,5 @@ require (
 )
 
 replace github.com/nguyenvanduocit/go-xstate => ../
+
+replace github.com/nguyenvanduocit/go-xstate/v6 => ../v6

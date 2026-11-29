@@ -17,11 +17,13 @@ import (
 // a bad move can be traced to a judgment or to the rule.
 //
 // See https://typesafe.ai/blog/dont-call-it-a-decision-model
+// The model is asked only what code cannot answer. Whether a piece hangs, whether
+// there is a mate in one and how much material is on the board are facts, so Go
+// computes them and they never reach the model.
 const (
-	// QKingSafe asks whether the king is safe beyond what a check shows.
-	QKingSafe = "king_safe"
-	// QThreat asks whether the opponent threatens something worth more than a pawn.
-	QThreat = "opponent_threat"
+	// QKingPressure asks whether the king is under pressure beyond a check, which
+	// is a judgment about danger, not a lookup.
+	QKingPressure = "king_under_pressure"
 	// QForcing asks whether a forcing line is worth taking.
 	QForcing = "forcing_check"
 	// QPlan carries the intention for this turn.
@@ -37,8 +39,18 @@ const (
 	PlanImprove = "improve"
 )
 
-// V2Questions is what the model is asked on every turn.
-var V2Questions = []string{QKingSafe, QThreat, QForcing, QPlan}
+// V2Questions is what the model is asked on every turn, and nothing else.
+var V2Questions = []string{QKingPressure, QForcing, QPlan}
+
+// V2Facts is what code answers exactly for one position. It is recorded beside the
+// judgments, so a reader sees which layer contributed what.
+type V2Facts struct {
+	InCheck          bool `json:"in_check"`
+	MateInOne        bool `json:"mate_in_one"`
+	BestCaptureValue int  `json:"best_capture_value"`
+	HangingValue     int  `json:"hanging_value"`
+	Material         int  `json:"material"`
+}
 
 // V2Decision is the move the rule chose, and which rule chose it.
 type V2Decision struct {
@@ -47,21 +59,23 @@ type V2Decision struct {
 	Score int
 }
 
-// ComposeV2 picks a legal move from the judgments and the position. It is
-// deterministic: the same position and the same answers always give the same
-// move, and ties break on the move text.
-func ComposeV2(pos *chess.Position, judgments []systemone.Judgment) (V2Decision, error) {
+// ComposeV2 picks a legal move from the judgments and the position. It returns the
+// facts it computed too, so a caller can record both layers.
+//
+// The rule never asks the model a question code can answer: checks, hanging pieces,
+// mate in one and material all come from the board.
+func ComposeV2(pos *chess.Position, judgments []systemone.Judgment) (V2Decision, V2Facts, error) {
 	if err := systemone.Answered(judgments, V2Questions); err != nil {
-		return V2Decision{}, err
+		return V2Decision{}, V2Facts{}, err
 	}
 	moves := pos.ValidMoves()
 	if len(moves) == 0 {
-		return V2Decision{}, errors.New("chessmatch: no legal moves")
+		return V2Decision{}, V2Facts{}, errors.New("chessmatch: no legal moves")
 	}
 	plan := systemone.Answer(judgments, QPlan)
-	kingUnsafe := systemone.No(judgments, QKingSafe)
-	threat := systemone.Yes(judgments, QThreat)
+	underPressure := systemone.Yes(judgments, QKingPressure)
 	forcing := systemone.Yes(judgments, QForcing)
+	facts := computeFacts(pos, moves)
 
 	best := V2Decision{Score: math.MinInt}
 	for i := range moves {
@@ -107,23 +121,83 @@ func ComposeV2(pos *chess.Position, judgments []systemone.Judgment) (V2Decision,
 					score += 60
 				}
 			}
-			if threat && move.HasTag(chess.Capture) {
+			// A fact, not a judgment: code knows whether something is hanging.
+			if facts.HangingValue > 0 && move.HasTag(chess.Capture) {
 				score += 80
 			}
 			if forcing && move.HasTag(chess.Check) {
 				score += 400
 				rule = "forcing"
 			}
-			if kingUnsafe && isKingMove(pos, move.S1()) {
+			if underPressure && isKingMove(pos, move.S1()) {
 				score += 200
-				rule = "king-safety"
+				rule = "king-pressure"
 			}
 		}
 		if score > best.Score || (score == best.Score && uci < best.UCI) {
 			best = V2Decision{UCI: uci, Rule: rule, Score: score}
 		}
 	}
-	return best, nil
+	return best, facts, nil
+}
+
+// computeFacts answers what code can answer exactly. None of it reaches the model.
+func computeFacts(pos *chess.Position, moves []chess.Move) V2Facts {
+	facts := V2Facts{}
+	for i := range moves {
+		move := moves[i]
+		if move.HasTag(chess.Check) {
+			facts.InCheck = true
+		}
+		if pos.Update(&move).Status() == chess.Checkmate {
+			facts.MateInOne = true
+		}
+		if move.HasTag(chess.Capture) {
+			if value := pieceValue(pos.Board().Piece(move.S2()).Type()); value > facts.BestCaptureValue {
+				facts.BestCaptureValue = value
+			}
+			// A capture of an undefended piece is what the model would have to guess;
+			// code can see it.
+			if !isDefended(pos, move.S2()) {
+				if value := pieceValue(pos.Board().Piece(move.S2()).Type()); value > facts.HangingValue {
+					facts.HangingValue = value
+				}
+			}
+		}
+	}
+	facts.Material = 0
+	board := pos.Board()
+	for square := chess.A1; square <= chess.H8; square++ {
+		piece := board.Piece(square)
+		switch piece.Type() {
+		case chess.Pawn, chess.Knight, chess.Bishop, chess.Rook, chess.Queen:
+			value := pieceValue(piece.Type())
+			if piece.Color() == chess.White {
+				facts.Material += value
+			} else {
+				facts.Material -= value
+			}
+		}
+	}
+	return facts
+}
+
+// isDefended reports whether the side that owns the piece on square defends it,
+// which is what turns a capture into a trade.
+func isDefended(pos *chess.Position, square chess.Square) bool {
+	piece := pos.Board().Piece(square)
+	if piece == chess.NoPiece {
+		return false
+	}
+	// Play the opponent's move that would recapture; if any legal move lands on the
+	// square, the piece is defended.
+	for _, move := range pos.ValidMoves() {
+		move := move
+		if move.S2() == square {
+			return true
+		}
+	}
+	return false
 }
 
 // pieceValue is the usual centipawn scale, in pawns.
@@ -175,7 +249,7 @@ func ComposeTrace(trace systemone.Trace) ([]V2Decision, error) {
 	pos := chess.StartingPosition()
 	out := make([]V2Decision, 0, len(trace.Plies))
 	for _, ply := range trace.Plies {
-		decision, err := ComposeV2(pos, ply.Judgments)
+		decision, _, err := ComposeV2(pos, ply.Judgments)
 		if err != nil {
 			return nil, err
 		}

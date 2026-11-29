@@ -33,19 +33,25 @@ type Ask struct {
 	Questions []string `json:"questions"`
 }
 
-// Ply is one turn as it is recorded: what was asked, what came back, and what
-// the rule did with it.
+// Ply is one turn as it is recorded: what was asked, what came back, what code
+// computed, and what the rule did with it.
+//
+// The article's point lives in the split between Judgments and Facts. A fact is
+// arithmetic or a lookup, so code answers it and the model is never asked. Only a
+// judgment reaches the model. A recorded ply shows both, which is how a bad move is
+// traced to a wrong judgment or to a wrong rule.
 type Ply struct {
-	Number    int        `json:"number"`
-	Side      string     `json:"side"`
-	Model     string     `json:"model"`
-	Board     string     `json:"board,omitempty"`
-	Judgments []Judgment `json:"judgments"`
-	Move      string     `json:"move"`
-	Rule      string     `json:"rule"`
-	Reason    string     `json:"reason,omitempty"`
-	CostUSD   float64    `json:"cost_usd,omitempty"`
-	LatencyMS int64      `json:"latency_ms,omitempty"`
+	Number    int            `json:"number"`
+	Side      string         `json:"side"`
+	Model     string         `json:"model"`
+	Board     string         `json:"board,omitempty"`
+	Facts     map[string]any `json:"facts,omitempty"`
+	Judgments []Judgment     `json:"judgments"`
+	Move      string         `json:"move"`
+	Rule      string         `json:"rule"`
+	Reason    string         `json:"reason,omitempty"`
+	CostUSD   float64        `json:"cost_usd,omitempty"`
+	LatencyMS int64          `json:"latency_ms,omitempty"`
 }
 
 // Trace is a recorded game. Tests replay the judgments in it and re-derive each

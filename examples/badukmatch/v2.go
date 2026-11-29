@@ -12,9 +12,10 @@ import (
 // hold: liberties, groups in atari, and who is stronger where.
 //
 // See https://typesafe.ai/blog/dont-call-it-a-decision-model
+// The model is asked only what code cannot answer. Whether a group has one liberty,
+// how many liberties the weakest group has, and who holds more stones are facts, so
+// Go computes them and they never reach the model.
 const (
-	// QUrgentDefense asks whether a group needs saving now.
-	QUrgentDefense = "urgent_defense"
 	// QOpponentStrong asks whether the opponent is stronger in this area.
 	QOpponentStrong = "opponent_strong"
 	// QBigPoint asks whether an open point is the biggest move.
@@ -22,6 +23,14 @@ const (
 	// QPlan carries the intention for this turn.
 	QPlan = "plan"
 )
+
+// V2Facts is what code answers exactly for one position.
+type V2Facts struct {
+	GroupsInAtari    int `json:"groups_in_atari"`
+	WeakestLiberties int `json:"weakest_liberties"`
+	MyStones         int `json:"my_stones"`
+	OpponentStones   int `json:"opponent_stones"`
+}
 
 // The plan values QPlan may take.
 const (
@@ -31,8 +40,8 @@ const (
 	PlanEndgame = "endgame"
 )
 
-// V2Questions is what the model is asked on every turn.
-var V2Questions = []string{QUrgentDefense, QOpponentStrong, QBigPoint, QPlan}
+// V2Questions is what the model is asked on every turn, and nothing else.
+var V2Questions = []string{QOpponentStrong, QBigPoint, QPlan}
 
 // V2Decision is the move the rule chose, and which rule chose it.
 type V2Decision struct {
@@ -41,19 +50,21 @@ type V2Decision struct {
 	Score int
 }
 
-// ComposeV2 picks a legal move from the judgments and the position. Groups in
-// atari weigh against a move, liberties weigh for it, and the judgments only
-// change the weights: no judgment can make an illegal move.
-func ComposeV2(p position, judgments []systemone.Judgment) (V2Decision, error) {
+// ComposeV2 picks a legal move from the judgments and the position, and returns the
+// facts it computed too.
+//
+// The rule never asks the model a question code can answer: a group in atari is
+// arithmetic, so the saving move is chosen from the facts, not from a judgment.
+func ComposeV2(p position, judgments []systemone.Judgment) (V2Decision, V2Facts, error) {
 	if err := systemone.Answered(judgments, V2Questions); err != nil {
-		return V2Decision{}, err
+		return V2Decision{}, V2Facts{}, err
 	}
 	moves := p.legalMoves()
 	if len(moves) == 0 {
-		return V2Decision{}, errors.New("badukmatch: no legal moves")
+		return V2Decision{}, V2Facts{}, errors.New("badukmatch: no legal moves")
 	}
 	mine := p.toPlay()
-	urgent := systemone.Yes(judgments, QUrgentDefense)
+	facts := computeFacts(p, mine)
 	strong := systemone.Yes(judgments, QOpponentStrong)
 	big := systemone.Yes(judgments, QBigPoint)
 	plan := systemone.Answer(judgments, QPlan)
@@ -71,10 +82,11 @@ func ComposeV2(p position, judgments []systemone.Judgment) (V2Decision, error) {
 		score := -atRisk*1000 + weakest*20 + spaceGain(p, next, mine)*5
 		rule := "liberties"
 		switch {
-		case urgent && atRisk == 0:
+		case facts.GroupsInAtari > 0 && atRisk == 0:
+			// A fact decided this: a group was in atari and this move saves it.
 			score += 2000
 			rule = "save-atari"
-		case urgent:
+		case facts.GroupsInAtari > 0:
 			score -= 2000
 		case atRisk == 0 && weakest >= 3:
 			rule = "shape"
@@ -99,9 +111,24 @@ func ComposeV2(p position, judgments []systemone.Judgment) (V2Decision, error) {
 		}
 	}
 	if best.Move == "" {
-		return V2Decision{Move: "pass", Rule: "pass"}, nil
+		return V2Decision{Move: "pass", Rule: "pass"}, facts, nil
 	}
-	return best, nil
+	return best, facts, nil
+}
+
+// computeFacts answers what code can answer exactly. None of it reaches the model.
+func computeFacts(p position, mine byte) V2Facts {
+	facts := V2Facts{}
+	facts.GroupsInAtari, facts.WeakestLiberties = atRisk(p, mine)
+	for index := 0; index < len(p.cells); index++ {
+		switch p.cells[index] {
+		case mine:
+			facts.MyStones++
+		case other(mine):
+			facts.OpponentStones++
+		}
+	}
+	return facts
 }
 
 // atRisk counts the groups of one color with a single liberty, and returns the
@@ -235,7 +262,7 @@ func ComposeTrace(trace systemone.Trace, start position) ([]V2Decision, error) {
 	p := start
 	out := make([]V2Decision, 0, len(trace.Plies))
 	for _, ply := range trace.Plies {
-		decision, err := ComposeV2(p, ply.Judgments)
+		decision, _, err := ComposeV2(p, ply.Judgments)
 		if err != nil {
 			return nil, err
 		}

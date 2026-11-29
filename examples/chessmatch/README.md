@@ -18,9 +18,12 @@ explanation it leaves is a confidence number, so a bad move cannot be traced to 
 cause. v2 follows the System One shape described in
 [Don't call it a decision model](https://typesafe.ai/blog/dont-call-it-a-decision-model):
 
-- the model answers four small questions per turn, and never picks a move:
-  `king_safe`, `opponent_threat`, `forcing_check`, and `plan`
-  (`attack`, `develop`, `trade`, `defend`, `improve`);
+- the model answers three small questions per turn, and never picks a move:
+  `king_under_pressure`, `forcing_check`, and `plan` (`attack`, `develop`, `trade`,
+  `defend`, `improve`);
+- code answers everything it can answer exactly, and those **facts** never reach the
+  model: is the side to move in check, is there a mate in one, what is the best
+  capture, what is hanging, what is the material balance;
 - `ComposeV2` in `v2.go` picks the move from those answers plus the facts the
   board holds: mate in one, capture value, check, center control, and whether the
   move is a king move;
@@ -35,10 +38,14 @@ Tests (`v2_test.go`) cover the three properties that matter: determinism, one
 judgment flipping the chosen move with the rule named in the result, and a
 recorded ply that disagrees with the rule being reported with its ply number.
 
-Not yet: the live judge. `systemone.Judge` is the interface, and v1's OpenRouter
-client would gain a method that sends the questions and parses the answers.
-Recorded traces (`systemone.Trace`, JSON) are what a test replays; a real game
-would save one next to `testdata/`.
+The turn runs on the v6 engine: `v2machine.go` is a machine with `judging` (invoke
+the model, with an `after` timeout), `composing` (a choice state that calls
+`ComposeV2`), and `played`. Two tests run a turn and the timeout path, the second on
+a simulated clock.
+
+Not yet: the live judge. v1's OpenRouter client would gain a method that sends the
+questions and parses the answers. Recorded traces (`systemone.Trace`, JSON) are what
+a test replays; a real game would save one next to `testdata/`.
 
 ## Run
 

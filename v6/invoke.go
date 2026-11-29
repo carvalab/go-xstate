@@ -21,24 +21,27 @@ type AfterConfig struct {
 
 // InvokeConfig starts logic on entry and turns its result into an event.
 type InvokeConfig struct {
-	ID      string
-	Src     string
-	Input   any
-	OnDone  Transitions
-	OnError Transitions
+	ID  string
+	Src string
+	// Input is passed to the logic. InputFunc wins when both are set, which is how
+	// an invoked actor receives a value that depends on the current context.
+	Input     any
+	InputFunc func(s *Snapshot) any
+	OnDone    Transitions
+	OnError   Transitions
 }
 
 // Logic is work an invoked state runs. It returns a value that lands on the done
 // event as "output", or an error that lands on the error event.
 type Logic interface {
-	Start(ctx context.Context) (any, error)
+	Start(ctx context.Context, input any) (any, error)
 }
 
 // LogicFunc adapts a function to Logic.
-type LogicFunc func(ctx context.Context) (any, error)
+type LogicFunc func(ctx context.Context, input any) (any, error)
 
 // Start calls the function.
-func (f LogicFunc) Start(ctx context.Context) (any, error) { return f(ctx) }
+func (f LogicFunc) Start(ctx context.Context, input any) (any, error) { return f(ctx, input) }
 
 // afterEvent is the event a delayed transition listens for.
 func afterEvent(nodeID string, delay time.Duration) string {
@@ -75,8 +78,12 @@ func (m *Machine) startEntries(s *Snapshot, n *StateNode, event Event) {
 	}
 	for _, invoke := range n.invokes {
 		invoke := invoke
+		input := invoke.Input
+		if invoke.InputFunc != nil {
+			input = invoke.InputFunc(s)
+		}
 		if child, ok := m.sources.Machines[invoke.Src]; ok {
-			s.effects = append(s.effects, m.startChildEffect(n, invoke, ChildSpec{Machine: child, Input: invoke.Input}))
+			s.effects = append(s.effects, m.startChildEffect(n, invoke, ChildSpec{Machine: child, Input: input}))
 			continue
 		}
 		logic, ok := m.sources.Actors[invoke.Src]
@@ -91,7 +98,7 @@ func (m *Machine) startEntries(s *Snapshot, n *StateNode, event Event) {
 			Params: map[string]any{"id": invoke.ID, "src": invoke.Src},
 			Owner:  n.id,
 			Run: func(ctx context.Context) (Event, error) {
-				output, err := logic.Start(ctx)
+				output, err := logic.Start(ctx, input)
 				if err != nil {
 					return Event{"type": errorEvent(invoke.ID), "error": err.Error()}, nil
 				}

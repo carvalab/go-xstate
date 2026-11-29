@@ -69,7 +69,7 @@ func TestAfter_CancelledOnExit(t *testing.T) {
 
 // JS: (Go-only) invoked logic starts on entry and its output moves the machine
 func TestInvoke_DoneEventCarriesTheOutput(t *testing.T) {
-	job := xs6.LogicFunc(func(context.Context) (any, error) { return "42", nil })
+	job := xs6.LogicFunc(func(context.Context, any) (any, error) { return "42", nil })
 	machine := xs6.CreateMachine(xs6.Config{
 		Initial: "working",
 		Sources: xs6.Sources{Actors: map[string]xs6.Logic{"job": job}},
@@ -98,7 +98,7 @@ func TestInvoke_DoneEventCarriesTheOutput(t *testing.T) {
 
 // JS: (Go-only) a failing invoke reports an error event instead of wedging
 func TestInvoke_ErrorEventMovesTheMachine(t *testing.T) {
-	failing := xs6.LogicFunc(func(context.Context) (any, error) { return nil, errors.New("boom") })
+	failing := xs6.LogicFunc(func(context.Context, any) (any, error) { return nil, errors.New("boom") })
 	machine := xs6.CreateMachine(xs6.Config{
 		Initial: "working",
 		Sources: xs6.Sources{Actors: map[string]xs6.Logic{"job": failing}},
@@ -136,7 +136,7 @@ func TestJSON_AfterAndInvoke(t *testing.T) {
 		},
 	}, xs6.Sources{
 		Clock:  clock,
-		Actors: map[string]xs6.Logic{"job": xs6.LogicFunc(func(context.Context) (any, error) { return "ok", nil })},
+		Actors: map[string]xs6.Logic{"job": xs6.LogicFunc(func(context.Context, any) (any, error) { return "ok", nil })},
 	})
 	if err != nil {
 		t.Fatal(err)

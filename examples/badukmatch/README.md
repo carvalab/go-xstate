@@ -17,9 +17,12 @@ splits the turn the way
 [Don't call it a decision model](https://typesafe.ai/blog/dont-call-it-a-decision-model)
 describes:
 
-- the model answers four small questions and never picks a point:
-  `urgent_defense`, `opponent_strong`, `big_point`, and `plan`
-  (`expand`, `attack`, `defend`, `endgame`);
+- the model answers three small questions and never picks a point:
+  `opponent_strong`, `big_point`, and `plan` (`expand`, `attack`, `defend`,
+  `endgame`);
+- code answers everything it can answer exactly, and those **facts** never reach the
+  model: groups in atari, the liberties of the weakest group, and the stones on the
+  board. Saving a group in atari is arithmetic, so a fact chooses that move;
 - `ComposeV2` in `v2.go` chooses among legal points using facts the rules already
   compute: groups with one liberty, liberties of the weakest group, space gained,
   stones of the other color next to the point, and distance to the center;
