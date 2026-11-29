@@ -19,6 +19,8 @@ type Snapshot struct {
 	Value   any
 	Context any
 	Output  any
+	// Error carries why an actor stopped with StatusError.
+	Error any
 	// Logger receives Log actions. It may be nil.
 	Logger func(string)
 
@@ -33,6 +35,9 @@ type Snapshot struct {
 	// effects are the effects this snapshot started, cleared by the actor when
 	// it starts them.
 	effects []Effect
+	// sendTo and stopChild let an action reach the running actor's children.
+	sendTo    func(id string, event Event) bool
+	stopChild func(id string)
 	// lastSource and lastTargets describe the transition that produced this
 	// snapshot, for live inspection.
 	lastSource  string

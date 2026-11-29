@@ -22,17 +22,26 @@ Status: rungs 1 to 3 of the ladder are in. Go 1.27 is the floor in both modules,
 | async settlement contract and effect descriptors | 6 tests, plus `terminate` and `emit` traces |
 | invoked logic and delayed transitions (`invoke`, `after`), a clock | 6 tests: timer fires on the clock, exit cancels it, done and error events, JSON forms |
 | the ledger check | `TestLedgerAccountsForEveryUpstreamTest` fails on a missing row, a stale Go path, or a wrong total |
+| child actors: invoke a machine, `SendTo`, stop on exit, output to the parent | 4 tests |
+| deep history and choice states | 2 tests |
+| persistence refuses a snapshot with running children | 1 test, with the reason in the error |
+
+Child actors run through the same effect queue as async logic: a machine named in
+`Sources.Machines` is created on entry, its final output arrives as
+`xstate.done.actor.<id>`, and leaving the invoking state stops it, so a late result
+cannot move the parent. `Actor.Children` and `Actor.SendTo` are the host's view of
+them.
 | inspected graph equal to the CLI, Mermaid and DOT renderers, live inspection events | 10 recorded graphs, 4 renderer and observer tests |
 
 Not written, and what carries each one:
 
 | Feature | Why not yet |
 | --- | --- |
-| child actors and `spawn` | invoke runs logic, but there is no actor ref, no `sendTo`, no child snapshot; needs the system |
+| `spawn` from a context factory and cross-actor `sendTo` | a child is reachable by id from its parent only; there is no system registry |
 | async logic as v6 states it | the Go port uses `Logic.Start`, which is the same idea without v6's descriptor fields |
 | durable timers and `after` across restarts | `after` works with a clock; surviving a restart needs the persisted format |
 | actor systems, cross-actor `sendTo` | rung 9; the addressing model has to land first |
-| deep history | shallow is in and proven; deep needs the same recording, one flag |
+| deep history | **in**: `history: "deep"` restores the configuration, proven by a test |
 | `select`/`trigger` on the machine surface | `Actor.Select` is in; machine-level is cosmetic |
 | v6 persisted format and versions | our format is `v6/1`; v6's has a schema and children |
 

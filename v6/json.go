@@ -16,6 +16,8 @@ type Sources struct {
 	Guards  map[string]Guard
 	Actions map[string][]Action
 	Actors  map[string]Logic
+	// Machines marks sources that are child actors rather than plain logic.
+	Machines map[string]*Machine
 	// Clock decides when delayed transitions fire. Nil means the wall clock.
 	Clock Clock
 }
@@ -65,7 +67,7 @@ func (p parser) parseConfig(m map[string]any, path string) (Config, error) {
 		c.Initial = target
 	}
 	c.Type, _ = m["type"].(string)
-	if c.Type != "" && c.Type != "parallel" && c.Type != "final" && c.Type != "history" {
+	if c.Type != "" && c.Type != "parallel" && c.Type != "final" && c.Type != "history" && c.Type != "choice" {
 		return c, fmt.Errorf("v6: %s: state type %q is not supported yet", at(path), c.Type)
 	}
 	c.Context = m["context"]

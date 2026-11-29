@@ -9,6 +9,9 @@ import (
 // Actor is a running machine. One machine can have many actors, and an actor is
 // used once: after Stop it cannot start again, as in v6.
 type Actor struct {
+	id       string
+	parent   *Actor
+	children map[string]childRef
 	machine  *Machine
 	snapshot *Snapshot
 	subs     []func(*Snapshot)
@@ -28,6 +31,9 @@ type Actor struct {
 	// cancels holds the cancels of the effects owned by a state, so leaving that
 	// state stops them.
 	cancels map[string][]context.CancelFunc
+	// onceMu guards the hooks that fire when this actor finishes.
+	onceMu    sync.Mutex
+	doneHooks []func()
 }
 
 // CreateActor runs the initial transition and returns the actor in its first
@@ -44,7 +50,14 @@ func CreateActor(m *Machine) *Actor {
 		}
 	}
 	s = m.run(s, nil)
-	return &Actor{machine: m, snapshot: s, wake: make(chan struct{}, 1), cancels: map[string][]context.CancelFunc{}}
+	return &Actor{
+		id:       m.ID(),
+		machine:  m,
+		snapshot: s,
+		wake:     make(chan struct{}, 1),
+		cancels:  map[string][]context.CancelFunc{},
+		children: map[string]childRef{},
+	}
 }
 
 // Start runs the entry actions of the initial configuration and marks the actor
@@ -68,6 +81,9 @@ func (a *Actor) Send(event Event) {
 	if a.stopped {
 		return
 	}
+	// Actions that talk to a child need a way back to this actor.
+	a.snapshot.sendTo = a.SendTo
+	a.snapshot.stopChild = a.stopChild
 	// Completions from earlier calls are earlier events: deliver them first, then
 	// this event. The call itself never waits for an effect.
 	a.deliverPending()
@@ -75,6 +91,30 @@ func (a *Actor) Send(event Event) {
 	a.startEffects()
 	if len(a.sinks) > 0 {
 		a.report(a.transitionEvent(event, handled))
+	}
+}
+
+// OnceDone calls fn once when this actor reaches a done or error status. It calls
+// fn immediately when that already happened.
+func (a *Actor) OnceDone(fn func()) {
+	a.onceMu.Lock()
+	if a.snapshot.Status == StatusDone || a.snapshot.Status == StatusError {
+		a.onceMu.Unlock()
+		fn()
+		return
+	}
+	a.doneHooks = append(a.doneHooks, fn)
+	a.onceMu.Unlock()
+}
+
+// fireDone runs and clears the done hooks.
+func (a *Actor) fireDone() {
+	a.onceMu.Lock()
+	hooks := a.doneHooks
+	a.doneHooks = nil
+	a.onceMu.Unlock()
+	for _, hook := range hooks {
+		hook()
 	}
 }
 

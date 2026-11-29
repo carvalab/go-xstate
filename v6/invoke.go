@@ -75,6 +75,10 @@ func (m *Machine) startEntries(s *Snapshot, n *StateNode, event Event) {
 	}
 	for _, invoke := range n.invokes {
 		invoke := invoke
+		if child, ok := m.sources.Machines[invoke.Src]; ok {
+			s.effects = append(s.effects, m.startChildEffect(n, invoke, ChildSpec{Machine: child, Input: invoke.Input}))
+			continue
+		}
 		logic, ok := m.sources.Actors[invoke.Src]
 		if !ok {
 			// Resolved at build time; reaching here means the machine was built

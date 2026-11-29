@@ -2,6 +2,7 @@ package xstate
 
 import (
 	"fmt"
+	"sort"
 	"strings"
 )
 
@@ -15,6 +16,9 @@ type Persisted struct {
 	Output  any    `json:"output"`
 	// Nodes holds the key path of every active atomic state.
 	Nodes []string `json:"nodes"`
+	// Children holds the ids of running child actors. Restoring them is refused
+	// today, because a restored child has no history of its own.
+	Children []string `json:"children,omitempty"`
 }
 
 // persistVersion guards a format change. v6 has its own format with its own
@@ -36,14 +40,30 @@ func (s *Snapshot) Persist() Persisted {
 	return p
 }
 
-// Persist returns the durable form of the actor's current snapshot.
-func (a *Actor) Persist() Persisted { return a.snapshot.Persist() }
+// Persist returns the durable form of the actor's current snapshot, including the
+// ids of its running children.
+func (a *Actor) Persist() Persisted {
+	p := a.snapshot.Persist()
+	a.mu.Lock()
+	for id := range a.children {
+		p.Children = append(p.Children, id)
+	}
+	a.mu.Unlock()
+	sort.Strings(p.Children)
+	return p
+}
 
 // Restore returns an actor in a persisted snapshot. It does not run entry
 // actions: the states were entered in the run that produced the snapshot.
 func Restore(m *Machine, p Persisted) (*Actor, error) {
 	if p.Version != persistVersion {
 		return nil, fmt.Errorf("v6: persisted version %q is not %q", p.Version, persistVersion)
+	}
+	if len(p.Children) > 0 {
+		// Refusing beats restoring a parent whose children silently vanished: a
+		// restored child has no history of its own.
+		return nil, fmt.Errorf("v6: persisted snapshot has %d running children (%s); restoring children is not implemented, stop them or wait for them to finish",
+			len(p.Children), strings.Join(p.Children, ", "))
 	}
 	config := make([]*StateNode, 0, len(p.Nodes))
 	for _, path := range p.Nodes {

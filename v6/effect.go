@@ -35,6 +35,8 @@ type Effect struct {
 	Params map[string]any
 	// Owner is the state whose lifetime bounds the effect: leaving it cancels.
 	Owner string
+	// Spawn creates a child actor instead of running Run, when set.
+	Spawn func(a *Actor)
 	// Run starts the work and returns the event that completes it. It must not
 	// touch the actor. Nil means the effect is data only.
 	Run func(ctx context.Context) (Event, error)
@@ -133,6 +135,17 @@ func (a *Actor) cancelInactiveOwners() {
 		}
 		delete(a.cancels, owner)
 	}
+	var orphans []string
+	for id, ref := range a.children {
+		if !active[ref.owner] {
+			orphans = append(orphans, id)
+		}
+	}
+	a.mu.Unlock()
+	for _, id := range orphans {
+		a.stopChild(id)
+	}
+	a.mu.Lock()
 }
 
 // startEffects starts every effect the snapshot carries and clears the list, so
@@ -143,6 +156,12 @@ func (a *Actor) startEffects() {
 	}
 	a.effectsStartedFor = a.snapshot
 	for _, effect := range a.snapshot.effects {
+		if effect.Spawn != nil {
+			// A child actor runs on its own; the parent does not wait for it, it gets
+			// an event when the child finishes.
+			effect.Spawn(a)
+			continue
+		}
 		if effect.Run == nil {
 			continue
 		}
@@ -209,10 +228,15 @@ func (a *Actor) commit(next *Snapshot) bool {
 	if next == a.snapshot {
 		return false
 	}
+	next.sendTo = a.SendTo
+	next.stopChild = a.stopChild
 	a.snapshot = next
 	a.cancelInactiveOwners()
 	for _, fn := range a.subs {
 		fn(next)
+	}
+	if next.Status == StatusDone || next.Status == StatusError {
+		a.fireDone()
 	}
 	return true
 }
