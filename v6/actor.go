@@ -1,6 +1,9 @@
 package xstate
 
-import "fmt"
+import (
+	"fmt"
+	"sync"
+)
 
 // Actor is a running machine. One machine can have many actors, and an actor is
 // used once: after Stop it cannot start again, as in v6.
@@ -10,6 +13,13 @@ type Actor struct {
 	subs     []func(*Snapshot)
 	started  bool
 	stopped  bool
+
+	// mu guards the effect bookkeeping: completions that have arrived, and the
+	// effects still running.
+	mu          sync.Mutex
+	pending     []Event
+	outstanding int
+	wake        chan struct{}
 }
 
 // CreateActor runs the initial transition and returns the actor in its first
@@ -25,7 +35,7 @@ func CreateActor(m *Machine) *Actor {
 		}
 	}
 	s = m.run(s, nil)
-	return &Actor{machine: m, snapshot: s}
+	return &Actor{machine: m, snapshot: s, wake: make(chan struct{}, 1)}
 }
 
 // Start runs the entry actions of the initial configuration and marks the actor
@@ -39,6 +49,7 @@ func (a *Actor) Start() *Actor {
 		return a
 	}
 	a.started = true
+	a.startEffects()
 	return a
 }
 
@@ -48,14 +59,11 @@ func (a *Actor) Send(event Event) {
 	if a.stopped {
 		return
 	}
-	next := a.machine.run(a.snapshot, event)
-	if next == a.snapshot {
-		return
-	}
-	a.snapshot = next
-	for _, fn := range a.subs {
-		fn(next)
-	}
+	// Completions from earlier calls are earlier events: deliver them first, then
+	// this event. The call itself never waits for an effect.
+	a.deliverPending()
+	a.commit(a.machine.run(a.snapshot, event))
+	a.startEffects()
 }
 
 // GetSnapshot returns the current snapshot.
@@ -80,10 +88,13 @@ func (a *Actor) Subscribe(fn func(*Snapshot)) func() {
 // Stop marks the actor stopped and runs the exit actions of the active states.
 // A stopped actor ignores further events.
 func (a *Actor) Stop() {
+	a.mu.Lock()
 	if a.stopped {
+		a.mu.Unlock()
 		return
 	}
 	a.stopped = true
+	a.mu.Unlock()
 	for _, atom := range a.snapshot.config {
 		runActions(atom.exit, a.snapshot, nil)
 	}

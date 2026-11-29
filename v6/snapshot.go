@@ -32,6 +32,9 @@ type Snapshot struct {
 	history map[*StateNode][]*StateNode
 	// shallow keeps the last active direct child per history state.
 	shallow map[*StateNode]*StateNode
+	// effects are the effects this snapshot started, cleared by the actor when
+	// it starts them.
+	effects []Effect
 }
 
 // Matches reports whether the value matches this snapshot, partially: "a"

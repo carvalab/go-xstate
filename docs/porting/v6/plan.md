@@ -19,6 +19,7 @@ Status: rungs 1 to 3 of the ladder are in. Go 1.27 is the floor in both modules,
 | property test with shrinking (`§xstate/test` `propertyTest`) | `Property`, 1 test |
 | differential verify (codemod `baseline`/`verify`) | `TestDifferentialVerify`, 3 matched, 5 explained |
 | pin marker and move tooling | `v6/version.go`, `scripts/v6-pin.sh` |
+| async settlement contract (effects, `Settle`, `WaitFor`) | 6 tests in `v6/effect_test.go` |
 
 Not written, and what carries each one:
 
@@ -396,6 +397,50 @@ shapes does today.
 The benchmark harness is not committed: it needs ekuma as a dependency, and adding
 one to prove it is not needed would be the same mistake the numbers warn about. It
 takes about 90 lines and the four measurements above to rebuild.
+
+## 5c. Async settlement: the rule, decided before async logic lands
+
+The v5 engine carries the flake this rule removes. In `examples/fetch` a promise
+stub that returns at once settled before the snapshot taken right after `Send`,
+so a full run produced `failure` where the JavaScript recording had `loading`.
+v5 handles it with `asyncTracker`, which waits about one millisecond to approximate
+the JavaScript microtask order, and that window is lost on a loaded machine. Its
+`friends` example avoids the race only by making its save take a real second,
+which is why those tests are slow.
+
+The v6 port writes the rule down first, in `v6/effect.go`:
+
+- a transition never waits for an effect;
+- an effect's completion is an event;
+- the event is delivered by a call that waits for it, `Settle` or `WaitFor`, and
+  never inside the call that started the effect;
+- `GetSnapshot` never delivers anything, so a snapshot cannot change under a
+  reader.
+
+What it buys: the snapshot right after `Send` is deterministic by construction, so
+a JavaScript trace replays with no race and no sleep. A test that wants the
+JavaScript shape writes send, settle, read. What it costs: a host that only calls
+`Send` sees a completion one call later, which is what a JavaScript host sees too,
+because its microtask runs before the next macrotask.
+
+Six tests hold it (`v6/effect_test.go`): 2,000 immediate completions that never
+reach a snapshot inside `Send`; `Settle` delivering in order; `WaitFor` on a slow
+effect; a failure arriving as an `xstate.error` event; and a context that ends a
+wait with `ErrSettled` instead of hanging.
+
+For rung 6, the same rule carries the rest:
+
+| Piece | Uses |
+| --- | --- |
+| `createAsyncLogic` | the logic's `run` is the effect |
+| `invoke` | start on entry, cancel on exit through the effect's context |
+| delays and `after` | an effect that waits on the clock, never on wall time |
+| tests | no sleep: `Settle`, or a simulated clock that the effect waits on |
+
+Not done: effect *descriptors* for the trace. v6 returns `[snapshot, effects]` with
+effects the CLI can print, and the oracle traces carry an `effects` array per step.
+Making `Effect` match that shape would let the traces compare effects too, not only
+values. That is the next piece of rung 6.
 
 ## 6. The vertical slice, and what it proved
 
