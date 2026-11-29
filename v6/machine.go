@@ -1,4 +1,4 @@
-package xstate6
+package xstate
 
 import (
 	"fmt"
@@ -66,7 +66,7 @@ func (m *Machine) ID() string { return m.root.id }
 
 func (m *Machine) register(n *StateNode) {
 	if _, dup := m.byID[n.id]; dup {
-		panic(fmt.Sprintf("xstate6: duplicate state id %q", n.id))
+		panic(fmt.Sprintf("v6: duplicate state id %q", n.id))
 	}
 	m.byID[n.id] = n
 }
@@ -74,7 +74,7 @@ func (m *Machine) register(n *StateNode) {
 func (m *Machine) build(parent *StateNode, states []StateConfig) {
 	for _, sc := range states {
 		if sc.Key == "" {
-			panic("xstate6: state without a key under " + pathOf(parent))
+			panic("v6: state without a key under " + pathOf(parent))
 		}
 		id := sc.ID
 		if id == "" {
@@ -116,14 +116,14 @@ func (m *Machine) check(n *StateNode) {
 		m.check(c)
 	}
 	if n.typ == "final" && (len(n.children) > 0 || len(n.on) > 0) {
-		panic("xstate6: final state " + pathOf(n) + " cannot declare children or transitions")
+		panic("v6: final state " + pathOf(n) + " cannot declare children or transitions")
 	}
 	if n.typ == "history" {
 		if len(n.children) > 0 || len(n.on) > 0 {
-			panic("xstate6: history state " + pathOf(n) + " cannot declare children or transitions")
+			panic("v6: history state " + pathOf(n) + " cannot declare children or transitions")
 		}
 		if n.target == "" {
-			panic("xstate6: history state " + pathOf(n) + " must declare a target")
+			panic("v6: history state " + pathOf(n) + " must declare a target")
 		}
 	}
 	if n.typ == "history" && n.history == "" {
@@ -133,13 +133,13 @@ func (m *Machine) check(n *StateNode) {
 		n.historyChild = h
 	}
 	if n.typ == "parallel" && n.initial != "" {
-		panic("xstate6: parallel state " + pathOf(n) + " cannot declare initial")
+		panic("v6: parallel state " + pathOf(n) + " cannot declare initial")
 	}
 	if n.typ != "parallel" && n.initial == "" && len(n.children) > 0 {
-		panic("xstate6: state " + pathOf(n) + " has children but no initial")
+		panic("v6: state " + pathOf(n) + " has children but no initial")
 	}
 	if n.initial != "" && n.childMap[n.initial] == nil {
-		panic("xstate6: state " + pathOf(n) + " has initial " + n.initial + ", which is not a child")
+		panic("v6: state " + pathOf(n) + " has initial " + n.initial + ", which is not a child")
 	}
 }
 
@@ -235,7 +235,7 @@ func (m *Machine) resolve(source *StateNode, target string) *StateNode {
 		if n := m.byID[id]; n != nil {
 			return n
 		}
-		panic(fmt.Sprintf("xstate6: target %q does not match a state id", target))
+		panic(fmt.Sprintf("v6: target %q does not match a state id", target))
 	}
 	// A plain target names a sibling of the state the transition is declared on,
 	// as in SCXML and XState. A leading dot starts at the source itself.
@@ -256,7 +256,7 @@ func (m *Machine) resolve(source *StateNode, target string) *StateNode {
 		}
 		next := cur.childMap[key]
 		if next == nil {
-			panic(fmt.Sprintf("xstate6: target %q does not exist under %s", target, pathOf(cur)))
+			panic(fmt.Sprintf("v6: target %q does not exist under %s", target, pathOf(cur)))
 		}
 		cur = next
 	}

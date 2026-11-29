@@ -1,4 +1,4 @@
-package xstate6
+package xstate
 
 import "fmt"
 
@@ -33,7 +33,7 @@ func CreateActor(m *Machine) *Actor {
 // panics, as in v6.
 func (a *Actor) Start() *Actor {
 	if a.stopped {
-		panic(fmt.Sprintf("xstate6: actor %q was stopped and cannot be restarted; create a new actor", a.machine.ID()))
+		panic(fmt.Sprintf("v6: actor %q was stopped and cannot be restarted; create a new actor", a.machine.ID()))
 	}
 	if a.started {
 		return a

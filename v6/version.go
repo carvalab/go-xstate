@@ -1,4 +1,4 @@
-package xstate6
+package xstate
 
 // The upstream release this package ports. Every behavior claim in
 // docs/porting/v6/plan.md is tied to this commit.

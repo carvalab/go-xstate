@@ -1,9 +1,9 @@
 # XState v6 port plan
 
 Status: rungs 1 to 3 of the ladder are in. Go 1.27 is the floor in both modules, and
-`xstate6/` runs the machines below. The rest is planned, not written.
+`v6/` runs the machines below. The rest is planned, not written.
 
-| Implemented in `xstate6/` | Proof |
+| Implemented in `v6/` | Proof |
 | --- | --- |
 | atomic, compound, parallel, final states; nested values | 5 translated `initial.test.ts` tests, 3 traces |
 | v6 section 30 parallel region exits | `parallel` trace |
@@ -18,7 +18,7 @@ Status: rungs 1 to 3 of the ladder are in. Go 1.27 is the floor in both modules,
 | path exploration and SUT comparison (`§xstate/test` `testPaths`) | `Explore`, `CheckPaths`, 3 tests |
 | property test with shrinking (`§xstate/test` `propertyTest`) | `Property`, 1 test |
 | differential verify (codemod `baseline`/`verify`) | `TestDifferentialVerify`, 3 matched, 5 explained |
-| pin marker and move tooling | `xstate6/version.go`, `scripts/v6-pin.sh` |
+| pin marker and move tooling | `v6/version.go`, `scripts/v6-pin.sh` |
 
 Not written, and what carries each one:
 
@@ -30,7 +30,7 @@ Not written, and what carries each one:
 | actor systems, cross-actor `sendTo` | rung 9; the addressing model has to land first |
 | deep history | shallow is in and proven; deep needs the same recording, one flag |
 | `select`/`trigger` on the machine surface | `Actor.Select` is in; machine-level is cosmetic |
-| v6 persisted format and versions | our format is `xstate6/1`; v6's has a schema and children |
+| v6 persisted format and versions | our format is `v6/1`; v6's has a schema and children |
 
 Target: XState 6, tag `xstate@6.0.0-beta.6`, commit `fd16fbc` (2026-11-27).
 Base: this repo at `main`, engine `xstate/`, pinned to XState 5.33.2 at `38dcaff`.
@@ -60,23 +60,46 @@ works too. `replay` and `diff` were not tried.
 
 ## 1. Decision: where v6 lives
 
-**Recommendation: a new package `xstate6/` in the same module, now. A `/v6` module
-path when v6 is stable.**
+**The code lives at `v6/` in this module today, with package name `xstate`. It becomes
+its own module at general availability.**
 
-| Option | Import path | Cost | Risk |
+Import path now: `github.com/nguyenvanduocit/go-xstate/v6`, written at the call site as
+`xs6 "…/go-xstate/v6"`. At GA, `v6/go.mod` declares
+`module github.com/nguyenvanduocit/go-xstate/v6`, and the import path does not change.
+
+| Option | Import path | Cost | Verdict |
 | --- | --- | --- | --- |
-| A (recommended) | `.../go-xstate/xstate6` | new package, same module, one CI matrix | rename at GA, mechanical |
-| B | `.../go-xstate/v6` module | second module, second CI matrix, `examples/` cannot import both easily | module path baked into beta tags |
-| C | replace `xstate/` in place | none | breaks every importer at once; not acceptable for a beta |
+| A (chosen) | `…/go-xstate/v6`, one module | none today; a go.mod to add at GA | taken |
+| B | nested module now | second go.sum, second CI job, `internal/v5json` cannot cross the boundary, local `replace` for the differential tests | later, at GA |
+| C | move v5 to `…/go-xstate/v5` | every import changes for no functional gain | rejected |
+| D (old) | `…/go-xstate/xstate6` | one package named after a version instead of the package it is | superseded by A |
 
-Why A: v6 still moves. 45 of the core index's 367 exports are `experimental`, and 272
-exports across the monorepo are, and beta.6 landed one day
-after beta.5, with a new `rejections.ts` and no change to the migration guide. A
-module path is a promise;
-`xstate6` is a name we can change. B becomes right when v6 ships stable and the
-maintainer wants `go get .../v6@v6.0.0`;
+What was verified for each row:
 
-v5 stays untouched, so `go get .../xstate@latest` keeps working.
+- A: a directory named `v6` holding `package xstate` builds and imports inside one
+  module. Tested with `go build ./...` and an external `xstate_test` package.
+- B: the same directory with a `go.mod` of `module example.com/n/v6` is a v6 module,
+  and a consumer requires it as `v6.0.0`. Tested with a replace directive and `go run`.
+- C: a module path without a major suffix rejects a v5 requirement. `go list` says
+  `require example.com/thing: version "v5.0.0" invalid: should be v0 or v1, not v5`.
+  The root module carries no tag today, so the cost of C is future users' imports
+  for no gain.
+
+Why A now: one build holds both engines, so the differential check
+(`TestDifferentialVerify`), the CLI, and the shared `internal/v5json` adapter stay in
+one module graph. The v5 engine keeps its import path `…/go-xstate/xstate`, which is
+what the README and every example use.
+
+Why B at GA: as a v6 module, `v6.0.0` is a valid tag, v5 users stay on the root
+module, and deleting v5 later is `rm -rf xstate`. The trigger to move is the first
+stable v6 release, or the first time a v6 dependency must not reach v5 users.
+
+What the move does and does not simplify. It removes the name `xstate6` and makes the
+future split one file. It does not delete engine code, and it does not reduce the
+surface: the simplification of the code comes from the deletion table in section 4,
+which is measured (8,237 engine lines to 6,000 or less, 276 exported symbols to 276 or
+fewer). A version split is release engineering, and the plan does not count it as
+simplification.
 
 ## 2. The 30 sections of the migration guide, classified
 
@@ -178,7 +201,7 @@ has one line per upstream file for the reviewer who wants the detail.
 ## 4. Simplification: what v6 lets us delete
 
 The port got big because v5 needed machinery that v6 does not. Each row is a
-deletion in `xstate6/`, not a rewrite. No compatibility shims.
+deletion in `v6/`, not a rewrite. No compatibility shims.
 
 | Today in `xstate/` | v6 replacement | Result |
 | --- | --- | --- |
@@ -193,7 +216,7 @@ deletion in `xstate6/`, not a rewrite. No compatibility shims.
 
 Rules for the new package, so it stays simple:
 
-1. Delete before adding. A v5 name that v6 does not have must not appear in `xstate6/`,
+1. Delete before adding. A v5 name that v6 does not have must not appear in `v6/`,
    even as an alias.
 2. One representation per concept: a context change is a returned patch, never an action.
 3. The engine keeps its non-generic internal path. `StateNode` stays non-generic and
@@ -364,7 +387,7 @@ Each PR is small, green, and reviewable alone. Sizes are changed lines.
 | # | PR | Proves it | Size |
 | --- | --- | --- | --- |
 | 1 | `chore: require Go 1.27` (go.mod, CI matrix, README badge) | CI green on 1.27 | 10 |
-| 2 | `feat(xstate6): machine and actor skeleton, atomic and compound states` | the `toggle` trace fixture passes against `xstate6` | 350 |
+| 2 | `feat(xstate6): machine and actor skeleton, atomic and compound states` | the `toggle` trace fixture passes against `v6` | 350 |
 | 3 | `test(porting): v6 test ledger and its check` | CI fails on an upstream test with no row | 120 |
 | 4 | `feat(xstate6): parallel and history region exits (v6 §30)` | the `parallel` fixture stops skipping | 400 |
 | 5 | `feat(xstate6): inline transition and entry functions, enq, reject` | §1 tests translated, `Assign` absent, `reject` in the transition args | 400 |
@@ -431,8 +454,8 @@ path walking finds sequences nobody wrote a test for.
 Two halves. `migrate` rewrites v5 TypeScript source with ts-morph, which has no Go
 equivalent worth writing. `baseline` records a v5 behavior trace, `verify` replays it
 against the migrated module and reports every difference. That half is this port's
-missing verification piece, and it is now in: `xstate6/verify_test.go` runs the same
-definition on `xstate/` and `xstate6/` and fails on any difference that is not in a
+missing verification piece, and it is now in: `v6/verify_test.go` runs the same
+definition on `xstate/` and `v6/` and fails on any difference that is not in a
 recorded list. Today it reports 3 fixtures matching, 5 differing for a recorded reason,
 0 unexplained.
 
@@ -464,16 +487,16 @@ port task. It pays off only when v6 is stable and users have v5 code to move.
 
 ## 10. Order
 
-1. Open the issue from `docs/porting/v6/issue.md`. One question: package `xstate6` in
+1. Open the issue from `docs/porting/v6/issue.md`. One question: package `v6` in
    this module, or a `/v6` module.
 2. While waiting: PR 1 (Go 1.27) and PR 3 (ledger and its check), both safe either way.
-3. PR 2, then 4, the slice machines promoted into `xstate6`.
+3. PR 2, then 4, the slice machines promoted into `v6`.
 4. Then the ladder in order. Stop and ask at PR 7: that is where the new JSON surface
    decides how much of the persistence work arrives with it.
 
 ## 12. Moving the pin
 
-Three things carry the pin: `xstate6/version.go` (the version and the commit), the
+Three things carry the pin: `v6/version.go` (the version and the commit), the
 fixtures under `xstate/testdata/v6` (the traces that tag produced), and
 `docs/porting/v6/ledger.tsv` (that tag's test counts). `TestFixtureVersion` fails
 when the fixtures and `version.go` disagree, so a half-move cannot land.

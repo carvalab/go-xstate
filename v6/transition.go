@@ -1,4 +1,4 @@
-package xstate6
+package xstate
 
 import "sort"
 
@@ -53,7 +53,7 @@ func (m *Machine) run(s *Snapshot, event Event) *Snapshot {
 		}
 		changed = true
 		if steps == maxMicrosteps-1 {
-			panic("xstate6: machine did not settle in 1000 microsteps")
+			panic("v6: machine did not settle in 1000 microsteps")
 		}
 	}
 	next.Value = m.value(next.config)

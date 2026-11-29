@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Diff the v5 engine and xstate6 on every recorded fixture. Exit 0 when every
+# Diff the v5 engine and v6 on every recorded fixture. Exit 0 when every
 # pair matches or is a recorded delta that the Go test accepts; 1 otherwise.
 set -euo pipefail
 root=$(cd "$(dirname "$0")/.." && pwd)
@@ -20,4 +20,4 @@ for machine in xstate/testdata/v6/*.machine.json; do
   esac
 done
 echo "fixtures: $same identical, $differ differ, $cannot not loadable by v5"
-echo "run: go test ./xstate6 -run 'TestDifferentialVerify|TestOracleTraces'"
+echo "run: go test ./v6 -run 'TestDifferentialVerify|TestOracleTraces'"

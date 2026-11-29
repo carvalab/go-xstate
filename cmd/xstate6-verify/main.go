@@ -1,5 +1,5 @@
 // Command xstate6-verify runs one machine definition on the v5 engine in
-// xstate/ and on xstate6/, prints every step where they disagree, and exits:
+// xstate/ and on v6/, prints every step where they disagree, and exits:
 //
 //	0  the two engines agree on the whole trace
 //	2  they differ (the trace is printed)
@@ -16,8 +16,8 @@ import (
 	"os"
 
 	"github.com/nguyenvanduocit/go-xstate/internal/v5json"
+	xs6 "github.com/nguyenvanduocit/go-xstate/v6"
 	xs "github.com/nguyenvanduocit/go-xstate/xstate"
-	xs6 "github.com/nguyenvanduocit/go-xstate/xstate6"
 )
 
 func main() {
@@ -42,13 +42,13 @@ func main() {
 
 	candidate, err := candidateTrace(machine, events)
 	if err != nil {
-		fmt.Fprintln(os.Stderr, "xstate6:", err)
+		fmt.Fprintln(os.Stderr, "v6:", err)
 		os.Exit(1)
 	}
 	baseline, panicMsg := baselineTrace(machine, events)
 	if panicMsg != "" {
 		fmt.Printf("v5 cannot load this definition: %s\n", panicMsg)
-		fmt.Printf("xstate6 ports %s; the definition uses a v6 feature the v5 JSON layer cannot express\n", xs6.XStateVersion)
+		fmt.Printf("v6 ports %s; the definition uses a v6 feature the v5 JSON layer cannot express\n", xs6.XStateVersion)
 		os.Exit(3)
 	}
 	if len(baseline) != len(candidate) {

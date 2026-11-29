@@ -1,10 +1,10 @@
-package xstate6_test
+package xstate_test
 
 import (
 	"strings"
 	"testing"
 
-	xs6 "github.com/nguyenvanduocit/go-xstate/xstate6"
+	xs6 "github.com/nguyenvanduocit/go-xstate/v6"
 )
 
 // A SUT that models the toggle machine correctly.

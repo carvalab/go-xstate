@@ -1,4 +1,4 @@
-package xstate6_test
+package xstate_test
 
 import (
 	"encoding/json"
@@ -7,7 +7,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	xs6 "github.com/nguyenvanduocit/go-xstate/xstate6"
+	xs6 "github.com/nguyenvanduocit/go-xstate/v6"
 )
 
 // The trace fixtures are verbatim output of the XState 6 CLI:

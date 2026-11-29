@@ -1,4 +1,4 @@
-# Port XState v6 to a new `xstate6` package
+# Port XState v6 to a new `v6` package
 
 We maintain a Go port of XState 5.33.2, pinned at `38dcaff`. XState v6 is beta (6.0.0-beta.6, 2026-11-27), and
 the API is settled enough to port: the package ships its own migration guide, a
@@ -19,7 +19,7 @@ has a file-by-file map, a 30-section classification, a ten-PR ladder, and a test
 ledger. A small slice already runs: one fixture matches the v6 oracle trace, two more
 record real differences with a skip reason (`xstate/v6_json_trace_test.go`).
 
-One decision is yours. Do we add the port as `xstate6/` in this module now, and cut a
+One decision is yours. Do we add the port as `v6/` in this module now, and cut a
 `/v6` module path when v6 is stable, or cut the `/v6` module path from the start? The
 plan recommends the first, and v5 stays untouched either way.
 

@@ -4,7 +4,7 @@
 #   scripts/v6-pin.sh xstate@6.0.0-beta.7           # report only
 #   scripts/v6-pin.sh xstate@6.0.0-beta.7 --record  # also re-record traces and the ledger
 #
-# The port is pinned to one upstream tag: xstate6/version.go holds the version and
+# The port is pinned to one upstream tag: v6/version.go holds the version and
 # the commit, the fixtures under xstate/testdata/v6 hold the traces that tag
 # produced, and docs/porting/v6/ledger.tsv holds its test counts. This script
 # moves all three together, so a new beta costs one command plus the code that
@@ -26,7 +26,7 @@ case "$tag" in
   *) echo "error: tag must look like xstate@6.0.0-beta.N, got '$tag'" >&2; exit 1 ;;
 esac
 
-read -r old_version old_commit < <(python3 - "$root/xstate6/version.go" <<'PY'
+read -r old_version old_commit < <(python3 - "$root/v6/version.go" <<'PY'
 import re, sys
 src = open(sys.argv[1]).read()
 print(re.search(r'XStateVersion = "([^"]+)"', src).group(1),
@@ -85,8 +85,8 @@ fi
 if [ "$record" != "--record" ]; then
   echo
   echo "dry run. Re-run with --record to rewrite the fixtures and the ledger, then:"
-  echo "  1. set XStateVersion = \"$version\" and UpstreamCommit = \"$new_commit\" in xstate6/version.go"
-  echo "  2. go test ./xstate6        # TestFixtureVersion and TestOracleTraces must pass"
+  echo "  1. set XStateVersion = \"$version\" and UpstreamCommit = \"$new_commit\" in v6/version.go"
+  echo "  2. go test ./v6        # TestFixtureVersion and TestOracleTraces must pass"
   echo "  3. read the new docs/*.md sections the diff above names, and add the missing ones to plan.md"
   exit 0
 fi
@@ -139,6 +139,6 @@ fi
 
 echo
 echo "recorded. Next:"
-echo "  1. set XStateVersion = \"$version\" and UpstreamCommit = \"$new_commit\" in xstate6/version.go"
-echo "  2. go test ./xstate6"
+echo "  1. set XStateVersion = \"$version\" and UpstreamCommit = \"$new_commit\" in v6/version.go"
+echo "  2. go test ./v6"
 echo "  3. scripts/v6-verify-all.sh   # diff both engines on every fixture"

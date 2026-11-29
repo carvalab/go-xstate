@@ -1,13 +1,13 @@
-// Package xstate6 is a port of XState 6 to Go.
+// Package xstate is a port of XState 6 to Go, in the v6 directory of this module.
 //
-// It is a separate package from xstate/, so the v5 engine keeps its behavior and
-// its import path. The plan is docs/porting/v6/plan.md; this file set is the first
+// It is a separate package from xstate/ (the v5 port), so the v5 engine keeps its
+// behavior and its import path. Import this one as xs6 "…/go-xstate/v6". The plan is docs/porting/v6/plan.md; this file set is the first
 // rung of that ladder: machines made of atomic, compound, parallel, and final
 // states, declarative transitions, and context patches.
 //
 // The engine internals are not generic, as in the v5 port. A typed surface can
 // wrap them later without changing this core.
-package xstate6
+package xstate
 
 // Event is a dynamic event, mirroring `{ type: 'FOO', ...payload }` in JS.
 type Event map[string]any
@@ -121,7 +121,7 @@ func Assign(patch func(ctx any) map[string]any) Action {
 		}
 		merged, ok := s.Context.(map[string]any)
 		if !ok {
-			panic("xstate6: Assign needs a map context, got a different type")
+			panic("v6: Assign needs a map context, got a different type")
 		}
 		next := make(map[string]any, len(merged))
 		for k, v := range merged {

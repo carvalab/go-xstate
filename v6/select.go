@@ -1,4 +1,4 @@
-package xstate6
+package xstate
 
 import "reflect"
 

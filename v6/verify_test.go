@@ -1,4 +1,4 @@
-package xstate6_test
+package xstate_test
 
 import (
 	"fmt"
@@ -6,14 +6,14 @@ import (
 	"testing"
 
 	"github.com/nguyenvanduocit/go-xstate/internal/v5json"
+	xs6 "github.com/nguyenvanduocit/go-xstate/v6"
 	xs "github.com/nguyenvanduocit/go-xstate/xstate"
-	xs6 "github.com/nguyenvanduocit/go-xstate/xstate6"
 )
 
 // TestDifferentialVerify is the Go form of `xstate-codemod baseline | verify`:
 // it runs one machine definition on both engines and classifies every
 // difference. The baseline is the v5 engine in xstate/; the candidate is
-// xstate6/. A difference with no entry in knownDeltas fails, so a silent
+// v6/. A difference with no entry in knownDeltas fails, so a silent
 // behavior change cannot land.
 //
 // The fixtures are the same ones the recorded CLI traces use, so a difference
@@ -73,7 +73,7 @@ func v6Trace(t *testing.T, machine map[string]any, events []map[string]any) []st
 	t.Helper()
 	m, err := xs6.MachineFromJSON(machine)
 	if err != nil {
-		t.Fatalf("xstate6: %v", err)
+		t.Fatalf("v6: %v", err)
 	}
 	actor := xs6.CreateActor(m).Start()
 	defer actor.Stop()

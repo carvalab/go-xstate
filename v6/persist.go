@@ -1,4 +1,4 @@
-package xstate6
+package xstate
 
 import (
 	"fmt"
@@ -19,7 +19,7 @@ type Persisted struct {
 
 // persistVersion guards a format change. v6 has its own format with its own
 // version field; this one is ours until the port reaches that rung.
-const persistVersion = "xstate6/1"
+const persistVersion = "xstate/v6-1"
 
 // Persist returns the durable form of the snapshot.
 func (s *Snapshot) Persist() Persisted {
@@ -43,7 +43,7 @@ func (a *Actor) Persist() Persisted { return a.snapshot.Persist() }
 // actions: the states were entered in the run that produced the snapshot.
 func Restore(m *Machine, p Persisted) (*Actor, error) {
 	if p.Version != persistVersion {
-		return nil, fmt.Errorf("xstate6: persisted version %q is not %q", p.Version, persistVersion)
+		return nil, fmt.Errorf("v6: persisted version %q is not %q", p.Version, persistVersion)
 	}
 	config := make([]*StateNode, 0, len(p.Nodes))
 	for _, path := range p.Nodes {
@@ -54,7 +54,7 @@ func Restore(m *Machine, p Persisted) (*Actor, error) {
 		config = append(config, node)
 	}
 	if len(config) == 0 {
-		return nil, fmt.Errorf("xstate6: persisted snapshot has no active state")
+		return nil, fmt.Errorf("v6: persisted snapshot has no active state")
 	}
 	s := &Snapshot{
 		Status:  p.Status,
@@ -81,12 +81,12 @@ func (m *Machine) nodeAt(path string) (*StateNode, error) {
 		}
 		next := cur.childMap[key]
 		if next == nil {
-			return nil, fmt.Errorf("xstate6: persisted state %q does not exist", path)
+			return nil, fmt.Errorf("v6: persisted state %q does not exist", path)
 		}
 		cur = next
 	}
 	if cur == m.root {
-		return nil, fmt.Errorf("xstate6: persisted state %q is the root", path)
+		return nil, fmt.Errorf("v6: persisted state %q is the root", path)
 	}
 	return cur, nil
 }

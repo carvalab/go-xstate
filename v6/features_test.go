@@ -1,10 +1,10 @@
-package xstate6_test
+package xstate_test
 
 import (
 	"encoding/json"
 	"testing"
 
-	xs6 "github.com/nguyenvanduocit/go-xstate/xstate6"
+	xs6 "github.com/nguyenvanduocit/go-xstate/v6"
 )
 
 // Go-only regression tests for behavior that the data-only CLI cannot check:

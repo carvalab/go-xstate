@@ -1,4 +1,4 @@
-package xstate6
+package xstate
 
 import (
 	"fmt"
@@ -52,13 +52,13 @@ func (p parser) parseConfig(m map[string]any, path string) (Config, error) {
 		// v6 also accepts { target: 'a' } with actions on the initial transition.
 		target, ok := initial["target"].(string)
 		if !ok {
-			return c, fmt.Errorf("xstate6: %s: initial.target must be a string", at(path))
+			return c, fmt.Errorf("v6: %s: initial.target must be a string", at(path))
 		}
 		c.Initial = target
 	}
 	c.Type, _ = m["type"].(string)
 	if c.Type != "" && c.Type != "parallel" && c.Type != "final" && c.Type != "history" {
-		return c, fmt.Errorf("xstate6: %s: state type %q is not supported yet", at(path), c.Type)
+		return c, fmt.Errorf("v6: %s: state type %q is not supported yet", at(path), c.Type)
 	}
 	c.Context = m["context"]
 	if c.Context == nil {
@@ -98,7 +98,7 @@ func (p parser) parseStates(raw any, path string) ([]StateConfig, error) {
 	}
 	states, ok := raw.(map[string]any)
 	if !ok {
-		return nil, fmt.Errorf("xstate6: %s: states must be an object", at(path))
+		return nil, fmt.Errorf("v6: %s: states must be an object", at(path))
 	}
 	keys := make([]string, 0, len(states))
 	for k := range states {
@@ -109,7 +109,7 @@ func (p parser) parseStates(raw any, path string) ([]StateConfig, error) {
 	for _, key := range keys {
 		node, ok := states[key].(map[string]any)
 		if !ok {
-			return nil, fmt.Errorf("xstate6: %s: state %q must be an object", at(path), key)
+			return nil, fmt.Errorf("v6: %s: state %q must be an object", at(path), key)
 		}
 		child, err := p.parseConfig(node, join(path, key))
 		if err != nil {
@@ -144,7 +144,7 @@ func (p parser) parseAlways(raw any, path string) (Transitions, error) {
 	for i, item := range items {
 		t, ok := item.(map[string]any)
 		if !ok {
-			return nil, fmt.Errorf("xstate6: %s/always/%d must be an object", at(path), i)
+			return nil, fmt.Errorf("v6: %s/always/%d must be an object", at(path), i)
 		}
 		tr, err := p.parseTransition("", t, join(path, "always"))
 		if err != nil {
@@ -161,7 +161,7 @@ func (p parser) parseOn(raw any, path string) (Transitions, error) {
 	}
 	on, ok := raw.(map[string]any)
 	if !ok {
-		return nil, fmt.Errorf("xstate6: %s: on must be an object", at(path))
+		return nil, fmt.Errorf("v6: %s: on must be an object", at(path))
 	}
 	events := make([]string, 0, len(on))
 	for k := range on {
@@ -177,7 +177,7 @@ func (p parser) parseOn(raw any, path string) (Transitions, error) {
 		for _, item := range items {
 			t, ok := item.(map[string]any)
 			if !ok {
-				return nil, fmt.Errorf("xstate6: %s: transition on %q must be an object", at(path), event)
+				return nil, fmt.Errorf("v6: %s: transition on %q must be an object", at(path), event)
 			}
 			tr, err := p.parseTransition(event, t, join(path, "on."+event))
 			if err != nil {
@@ -199,12 +199,12 @@ func (p parser) parseTransition(event string, m map[string]any, path string) (Tr
 		for _, item := range target {
 			s, ok := item.(string)
 			if !ok {
-				return t, fmt.Errorf("xstate6: %s: target must be a string", at(path))
+				return t, fmt.Errorf("v6: %s: target must be a string", at(path))
 			}
 			t.Targets = append(t.Targets, s)
 		}
 	default:
-		return t, fmt.Errorf("xstate6: %s: target must be a string or an array", at(path))
+		return t, fmt.Errorf("v6: %s: target must be a string or an array", at(path))
 	}
 	if matches, ok := m["matches"].(map[string]any); ok {
 		t.Matches = matches
@@ -230,21 +230,21 @@ func (p parser) parseGuard(raw any, path string) (Guard, error) {
 	case string:
 		fn := p.sources.Guards[g]
 		if fn == nil {
-			return nil, fmt.Errorf("xstate6: %s: guard %q is not in Sources.Guards", at(path), g)
+			return nil, fmt.Errorf("v6: %s: guard %q is not in Sources.Guards", at(path), g)
 		}
 		return fn, nil
 	case map[string]any:
 		name, _ := g["type"].(string)
 		fn := p.sources.Guards[name]
 		if fn == nil {
-			return nil, fmt.Errorf("xstate6: %s: guard %q is not in Sources.Guards", at(path), name)
+			return nil, fmt.Errorf("v6: %s: guard %q is not in Sources.Guards", at(path), name)
 		}
 		params, _ := g["params"].(map[string]any)
 		return func(s *Snapshot, event Event) bool {
 			return fn(s, withParams(event, params))
 		}, nil
 	}
-	return nil, fmt.Errorf("xstate6: %s: guard must be a string or an object", at(path))
+	return nil, fmt.Errorf("v6: %s: guard must be a string or an object", at(path))
 }
 
 // withParams adds a guard's params to the event a guard sees, so a named guard
@@ -267,7 +267,7 @@ func (p parser) parseActions(raw any, path string) ([]Action, error) {
 	}
 	items, ok := raw.([]any)
 	if !ok {
-		return nil, fmt.Errorf("xstate6: %s: actions must be an array", at(path))
+		return nil, fmt.Errorf("v6: %s: actions must be an array", at(path))
 	}
 	var out []Action
 	for i, item := range items {
@@ -276,7 +276,7 @@ func (p parser) parseActions(raw any, path string) ([]Action, error) {
 		case string:
 			fn, ok := p.sources.Actions[a]
 			if !ok {
-				return nil, fmt.Errorf("xstate6: %s: action %q is not in Sources.Actions", where, a)
+				return nil, fmt.Errorf("v6: %s: action %q is not in Sources.Actions", where, a)
 			}
 			out = append(out, fn...)
 			continue
@@ -286,19 +286,19 @@ func (p parser) parseActions(raw any, path string) ([]Action, error) {
 			case "@xstate.assign":
 				patch, ok := a["context"].(map[string]any)
 				if !ok {
-					return nil, fmt.Errorf("xstate6: %s: @xstate.assign needs a context object", where)
+					return nil, fmt.Errorf("v6: %s: @xstate.assign needs a context object", where)
 				}
 				out = append(out, Patch(patch))
 			case "@xstate.raise":
 				event, ok := a["event"].(map[string]any)
 				if !ok {
-					return nil, fmt.Errorf("xstate6: %s: @xstate.raise needs an event object", where)
+					return nil, fmt.Errorf("v6: %s: @xstate.raise needs an event object", where)
 				}
 				out = append(out, Raise(Event(event)))
 			case "@xstate.emit":
 				event, ok := a["event"].(map[string]any)
 				if !ok {
-					return nil, fmt.Errorf("xstate6: %s: @xstate.emit needs an event object", where)
+					return nil, fmt.Errorf("v6: %s: @xstate.emit needs an event object", where)
 				}
 				out = append(out, Emit(Event(event)))
 			case "@xstate.log":
@@ -311,12 +311,12 @@ func (p parser) parseActions(raw any, path string) ([]Action, error) {
 			default:
 				fn, ok := p.sources.Actions[typ]
 				if !ok {
-					return nil, fmt.Errorf("xstate6: %s: action %q is not supported yet", where, typ)
+					return nil, fmt.Errorf("v6: %s: action %q is not supported yet", where, typ)
 				}
 				out = append(out, fn...)
 			}
 		default:
-			return nil, fmt.Errorf("xstate6: %s: action must be a string or an object", where)
+			return nil, fmt.Errorf("v6: %s: action must be a string or an object", where)
 		}
 	}
 	return out, nil

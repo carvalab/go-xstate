@@ -1,10 +1,10 @@
-package xstate6_test
+package xstate_test
 
 import (
 	"reflect"
 	"testing"
 
-	xs6 "github.com/nguyenvanduocit/go-xstate/xstate6"
+	xs6 "github.com/nguyenvanduocit/go-xstate/v6"
 )
 
 // Translated from packages/core/test/initial.test.ts at the v6 pin. One Go test
