@@ -3255,14 +3255,17 @@ func TestActions_Raise_ShouldBeAbleToSendADelayedEventToItselfWithDelay0(t *test
 		},
 	})
 
-	service := xs.CreateActor(machine).Start()
+	// A simulated clock keeps the ordering the JS test asserts: nothing fires
+	// until the delay has elapsed, and the elapsed step is taken here, not by a
+	// wall-clock timer on another goroutine.
+	clock := xs.NewSimulatedClock()
+	service := xs.CreateActor(machine, xs.WithClock(clock)).Start()
+	t.Cleanup(func() { service.Stop() })
 
 	// The state should not be changed yet; `delay: 0` is equivalent to `setTimeout(..., 0)`
 	assert.Equal(t, "a", service.GetSnapshot().Value)
 
-	// JS awaits sleep(0), a macrotask queued after the zero-delay timer. Go
-	// timers fire on other goroutines, so wait a few ms for the same ordering.
-	sleep(10)
+	clock.Increment(0)
 	// The state should be changed now
 	assert.Equal(t, "b", service.GetSnapshot().Value)
 }
