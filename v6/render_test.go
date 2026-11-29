@@ -53,6 +53,26 @@ func TestDOTCarriesEveryEdge(t *testing.T) {
 	}
 }
 
+// JS: (Go-only) a transition that carries actions is drawn, marked dynamic, the way
+// the official inspector shows it
+func TestMermaidDrawsDynamicTransitions(t *testing.T) {
+	dir := filepath.Join("..", "xstate", "testdata", "v6")
+	cases := map[string]string{
+		"counter": "s_counter_on --> s_counter_on : INC (dynamic)",
+		"emit":    "s_e_idle --> s_e_idle : GO (dynamic)",
+		"raise":   "s_r_idle --> s_r_idle : SEND (dynamic)",
+	}
+	for name, want := range cases {
+		machine := loadMachine(t, filepath.Join(dir, name+".machine.json"))
+		if got := xs6.Mermaid(machine); !strings.Contains(got, want) {
+			t.Fatalf("%s: mermaid has no dynamic edge\nwant %q\ngot:\n%s", name, want, got)
+		}
+		if dot := xs6.DOT(machine); !strings.Contains(dot, "style=dotted") {
+			t.Fatalf("%s: dot has no dotted edge:\n%s", name, dot)
+		}
+	}
+}
+
 func countGraphEdges(g xs6.Graph) int {
 	total := len(g.Edges)
 	for _, child := range g.Children {

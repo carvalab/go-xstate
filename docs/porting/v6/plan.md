@@ -547,6 +547,17 @@ index counts a node's transitions in declaration order. The test sorts siblings 
 drops `transitionId`, and says so. Fixing it properly needs an ordered JSON parser
 for `states` and `on`, which is a separate change.
 
+All 10 fixtures were compared with the official Stately inspector, using
+`scripts/v6-stately.mjs`, which reads the pin from `v6/version.go`, starts one actor
+per fixture with `@statelyai/sdk`, and prints a viewer URL for each. Results:
+
+| Fixture | Stately shows | Ours | Verdict |
+| --- | --- | --- | --- |
+| toggle, always, done-event, history, multi-target, terminate | nested where nested, label per event | same structure | agrees |
+| parallel | `p` with nested `phase` and `mode` | nested after the fix | agrees |
+| counter, emit, raise | the action-bearing transition (`INC`, `GO`, `SEND`) with its effect inside | was a box with no edge | **fixed**: drawn as `EVENT (dynamic)`, dotted in DOT |
+| raise (internal) | `SEND` on the state | self edge `SEND (dynamic)` | agrees |
+
 What the page shows, checked against the official Stately inspector for the same
 definitions:
 
@@ -557,8 +568,9 @@ definitions:
   separates parallel regions with `--`, and draws each region's entry arrow. Mermaid
   rejects an edge from a block to its own descendant, so all edges are declared at the
   top level.
-- **A transition carrying actions has no edge**, and that is the CLI's static analysis,
-  not ours: `counter` and `emit` record `edges: []` with `transitionTargetsComplete:
+- **A transition carrying actions has no static edge.** The graph is the CLI's, and the
+  diagram now also shows the transition itself, marked `(dynamic)`, because the machine
+  has it and the official inspector draws it. The graph is unchanged: `counter` and `emit` record `edges: []` with `transitionTargetsComplete:
   false` and a `dynamic-target` diagnostic. The official Stately inspector, which runs
   the machine instead of analysing it, draws that transition: for `counter` it shows an
   `INC` box holding `@xstate.assign` with an arrow into `on`. So the picture is honest

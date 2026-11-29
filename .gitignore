@@ -6,3 +6,5 @@ node_modules/
 
 # local build output
 /xstate6-verify
+/scripts/stately/node_modules/
+/scripts/stately/package-lock.json

@@ -35,6 +35,12 @@ func Mermaid(m *Machine) string {
 		}
 		fmt.Fprintf(&b, "    %s --> %s : %s\n", mermaidID(edge.Source), mermaidID(edge.Target), label)
 	}
+	// A transition that carries actions is dropped by the static graph, because v6
+	// compiles it to a function. The machine still has it, and the official
+	// inspector draws it, so the diagram shows it too, marked as dynamic.
+	for _, edge := range m.dynamicEdges() {
+		fmt.Fprintf(&b, "    %s --> %s : %s (dynamic)\n", mermaidID(edge.Source), mermaidID(edge.Target), edge.Label.Text)
+	}
 	return b.String()
 }
 
@@ -63,6 +69,54 @@ func writeMermaidBlock(b *strings.Builder, n *StateNode, depth int) {
 		writeMermaidBlock(b, child, depth+1)
 	}
 	fmt.Fprintf(b, "%s}\n", pad)
+}
+
+// dynamicEdges returns the transitions the static graph drops because they carry
+// actions: the machine has them, the CLI cannot resolve them, and the official
+// inspector draws them. An internal transition becomes a self edge.
+func (m *Machine) dynamicEdges() []GraphEdge {
+	var out []GraphEdge
+	var walk func(n *StateNode)
+	walk = func(n *StateNode) {
+		events := make([]string, 0, len(n.on))
+		for event := range n.on {
+			events = append(events, event)
+		}
+		sort.Strings(events)
+		for _, event := range events {
+			for _, t := range n.on[event] {
+				if len(t.Actions) == 0 {
+					continue
+				}
+				targets := m.resolveAll(n, t)
+				if len(targets) == 0 {
+					out = append(out, GraphEdge{Source: n.id, Target: n.id, Label: GraphLabel{Text: event}})
+					continue
+				}
+				for _, target := range targets {
+					out = append(out, GraphEdge{Source: n.id, Target: target.id, Label: GraphLabel{Text: event}})
+				}
+			}
+		}
+		for _, t := range n.always {
+			if len(t.Actions) == 0 {
+				continue
+			}
+			targets := m.resolveAll(n, t)
+			if len(targets) == 0 {
+				out = append(out, GraphEdge{Source: n.id, Target: n.id, Label: GraphLabel{Text: "always"}})
+				continue
+			}
+			for _, target := range targets {
+				out = append(out, GraphEdge{Source: n.id, Target: target.id, Label: GraphLabel{Text: "always"}})
+			}
+		}
+		for _, child := range n.children {
+			walk(child)
+		}
+	}
+	walk(m.root)
+	return out
 }
 
 // mermaidEdges collects every edge of the graph in a stable order.
@@ -102,6 +156,9 @@ func DOT(m *Machine) string {
 	writeDOTNode(&b, graph, 1)
 	for _, edge := range collectEdges(graph) {
 		fmt.Fprintf(&b, "  %q -> %q [label=%q];\n", edge.Source, edge.Target, edge.Label.Text)
+	}
+	for _, edge := range m.dynamicEdges() {
+		fmt.Fprintf(&b, "  %q -> %q [label=%q, style=dotted];\n", edge.Source, edge.Target, edge.Label.Text+" (dynamic)")
 	}
 	b.WriteString("}\n")
 	return b.String()
