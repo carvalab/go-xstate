@@ -89,11 +89,12 @@ The existing XState-style APIs remain available.
 
 ## Packages
 
-All four packages belong to the same Go module:
+The v5 packages belong to the root Go module. The v6 port is a module of its own:
 
 | Package | Import path | Purpose |
 | --- | --- | --- |
 | [`xstate`](xstate) | `github.com/nguyenvanduocit/go-xstate/xstate` | State machines, actors, actions, guards, timers, and persistence |
+| [`v6`](v6) | `github.com/nguyenvanduocit/go-xstate/v6` | Separate module: the XState 6 port in progress, package `xstate` |
 | [`store`](store) | `github.com/nguyenvanduocit/go-xstate/store` | Stores, atoms, selectors, and extensions |
 | [`graph`](graph) | `github.com/nguyenvanduocit/go-xstate/graph` | State traversal, paths, and test models |
 | [`scxml`](scxml) | `github.com/nguyenvanduocit/go-xstate/scxml` | SCXML conversion and ECMAScript datamodel execution |

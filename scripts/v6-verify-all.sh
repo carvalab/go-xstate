@@ -4,7 +4,7 @@
 set -euo pipefail
 root=$(cd "$(dirname "$0")/.." && pwd)
 cd "$root"
-go build -o /tmp/xstate6-verify ./cmd/xstate6-verify
+( cd v6 && go build -o /tmp/xstate6-verify ./cmd/xstate6-verify )
 same=0 differ=0 cannot=0
 for machine in xstate/testdata/v6/*.machine.json; do
   name=$(basename "$machine" .machine.json)

@@ -2,7 +2,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-for module in . examples; do
+for module in . v6 examples; do
   (
     cd "$module"
     go vet ./...

@@ -24,6 +24,8 @@ jobs:
         include:
           - name: library
             directory: .
+          - name: v6
+            directory: v6
           - name: examples
             directory: examples
     defaults:

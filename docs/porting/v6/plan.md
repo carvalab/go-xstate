@@ -60,46 +60,48 @@ works too. `replay` and `diff` were not tried.
 
 ## 1. Decision: where v6 lives
 
-**The code lives at `v6/` in this module today, with package name `xstate`. It becomes
-its own module at general availability.**
+**v6 is its own module, `github.com/nguyenvanduocit/go-xstate/v6`, with package name
+`xstate`. v5 keeps the root module, and the root module never imports v6.**
 
-Import path now: `github.com/nguyenvanduocit/go-xstate/v6`, written at the call site as
-`xs6 "…/go-xstate/v6"`. At GA, `v6/go.mod` declares
-`module github.com/nguyenvanduocit/go-xstate/v6`, and the import path does not change.
+Call site: `xs6 "github.com/nguyenvanduocit/go-xstate/v6"`. The import path did not
+change when the module split landed, because the directory was named `v6` from the
+start.
 
-| Option | Import path | Cost | Verdict |
-| --- | --- | --- | --- |
-| A (chosen) | `…/go-xstate/v6`, one module | none today; a go.mod to add at GA | taken |
-| B | nested module now | second go.sum, second CI job, `internal/v5json` cannot cross the boundary, local `replace` for the differential tests | later, at GA |
-| C | move v5 to `…/go-xstate/v5` | every import changes for no functional gain | rejected |
-| D (old) | `…/go-xstate/xstate6` | one package named after a version instead of the package it is | superseded by A |
+| Option | Import path | Verdict |
+| --- | --- | --- |
+| module at `v6/` | `…/go-xstate/v6` | taken |
+| package `v6/` inside the root module | same path, one module | what the port was built in; superseded |
+| package named `xstate6` | `…/go-xstate/xstate6` | rejected: a package named after a version |
+| v5 moved to `/v5` | `…/go-xstate/v5` | rejected |
 
-What was verified for each row:
+Evidence, each tested rather than assumed:
 
-- A: a directory named `v6` holding `package xstate` builds and imports inside one
-  module. Tested with `go build ./...` and an external `xstate_test` package.
-- B: the same directory with a `go.mod` of `module example.com/n/v6` is a v6 module,
-  and a consumer requires it as `v6.0.0`. Tested with a replace directive and `go run`.
-- C: a module path without a major suffix rejects a v5 requirement. `go list` says
+- A cross-module `internal` import works when the importing module path sits inside
+  the parent tree: `example.com/n/v6` imports `example.com/n/internal/helper`, and
+  `go build` and `go test` both pass. So `v6/verify_test.go` keeps using
+  `internal/v5json` without a copy.
+- The house pattern already exists: `examples/go.mod` requires the root at `v0.0.0`
+  with `replace github.com/nguyenvanduocit/go-xstate => ../`. `v6/go.mod` does the
+  same.
+- A module path without a major suffix cannot take a v5 tag: `go list` answers
   `require example.com/thing: version "v5.0.0" invalid: should be v0 or v1, not v5`.
-  The root module carries no tag today, so the cost of C is future users' imports
-  for no gain.
+  Moving v5 to `/v5` would break every importer for no functional gain, so v5 stays at
+  the root and keeps publishing v0/v1.
 
-Why A now: one build holds both engines, so the differential check
-(`TestDifferentialVerify`), the CLI, and the shared `internal/v5json` adapter stay in
-one module graph. The v5 engine keeps its import path `…/go-xstate/xstate`, which is
-what the README and every example use.
+What the split buys: independent versions, a name that matches the path, and v5's
+eventual deletion is `rm -rf xstate`. What it costs, counted: one `go.mod` and
+`go.sum`, one CI job in the matrix, and a `require` of the root module inside
+`v6/go.mod` so that consumers see v5 in their module graph, though no v5 package is
+compiled into a program that only imports `…/v6`.
 
-Why B at GA: as a v6 module, `v6.0.0` is a valid tag, v5 users stay on the root
-module, and deleting v5 later is `rm -rf xstate`. The trigger to move is the first
-stable v6 release, or the first time a v6 dependency must not reach v5 users.
-
-What the move does and does not simplify. It removes the name `xstate6` and makes the
-future split one file. It does not delete engine code, and it does not reduce the
-surface: the simplification of the code comes from the deletion table in section 4,
-which is measured (8,237 engine lines to 6,000 or less, 276 exported symbols to 276 or
-fewer). A version split is release engineering, and the plan does not count it as
+What it does not buy: any simplification of the code. The lines and exported symbols
+fall only where section 4 deletes machinery v6 removed, and that is measured there
+(8,237 engine lines toward 6,000, 276 exported symbols toward 276 or fewer). A
+version split is release engineering, and this plan does not count it as
 simplification.
+
+Where the compatibility bits live: `v6/verify_test.go` and `v6/cmd/xstate6-verify`,
+both inside the v6 module, because both need the v5 engine.
 
 ## 2. The 30 sections of the migration guide, classified
 
@@ -399,7 +401,7 @@ Each PR is small, green, and reviewable alone. Sizes are changed lines.
 | 10 | `feat(xstate6): durable timers, hot swap, route states` | §14, §19, §23, §25 suites translated | 400 |
 | 11 | `feat(xstate6): path-based conformance runner` | **in**: `Explore`, `CheckPaths` | done |
 | 12 | `feat(xstate6): property test with shrinking` | **in**: `Property`, shrinks to a minimal sequence | done |
-| 13 | `feat(xstate6): differential verify as a command` | **in**: `cmd/xstate6-verify`, exit 0 match / 2 differ / 3 cannot load | done |
+| 13 | `feat(v6): differential verify as a command` | **in**: `v6/cmd/xstate6-verify`, exit 0 match / 2 differ / 3 cannot load | done |
 
 Two rules for the ladder: no PR touches `xstate/`, and no PR raises the
 compatibility claim without a ledger row.
