@@ -523,7 +523,20 @@ What is in:
 - `Mermaid` and `DOT` are pure functions of that graph. `docs/porting/v6/diagrams/`
   holds the Mermaid for `toggle` and `parallel`, and a test fails when the engine
   and the committed diagram disagree.
-- `v6-viz -machine m.json -format json|mermaid|dot`.
+- `v6-viz -serve -dir <fixtures>` serves an index and one page per
+  `*.machine.json`, so every fixture is checked in one pass: all 10 render, no
+  errors, labels and viewBox from Pele itself. `counter` and `emit` come out as a
+  single state with no edge, which is correct: their transitions carry actions, so
+  the CLI reports them as unresolved and the graph has no edge to draw.
+- `v6-viz -machine m.json -format json|mermaid|dot`, and `-serve`, which opens a page
+  that draws the diagram with [Pele](https://github.com/obsidianmd/pele) (`pele@latest`
+  from jsDelivr, MIT, no runtime dependencies, all Mermaid 12.1 diagram types). The
+  page embeds the Mermaid text and calls `pele.mount`; nothing from Pele enters
+  `go.mod`.
+- `-serve` uses `@latest` on purpose: the newest renderer draws the diagram, so the
+  page cannot lag. The trade is stated at the constant: a Pele release can change a
+  diagram with no commit here, and CI cannot see it. Swap the suffix for a version if
+  that ever bites, or render the SVG through `pele-go` (MIT, byte-identical port).
 - `Actor.Observe(sink)` emits the two documented event types, `@xstate.actor` once
   and `@xstate.transition` per send, including a send nothing handled. `Sink` is
   the seam a relay client implements; a panicking sink cannot stop the actor.
@@ -533,6 +546,11 @@ while the CLI does: sibling order inside `children`, and `transitionId`, whose
 index counts a node's transitions in declaration order. The test sorts siblings and
 drops `transitionId`, and says so. Fixing it properly needs an ordered JSON parser
 for `states` and `on`, which is a separate change.
+
+What the page shows and does not: Mermaid has no parallel composition, so a parallel
+machine appears with one initial arrow per region and no nesting. Compound states with
+no edge of their own are not declared, so they do not appear as stray boxes. DOT keeps
+the regions, which is why both renderers exist.
 
 Deferred, with the reason recorded: the relay. `@statelyai/sdk` speaks an internal
 protocol over `wss://sky.stately.ai`; adopting it before it is documented would

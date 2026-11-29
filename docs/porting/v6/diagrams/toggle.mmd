@@ -1,6 +1,5 @@
 stateDiagram-v2
     [*] --> s_toggle_inactive
-    state "toggle" as s_toggle
     state "active" as s_toggle_active
     state "inactive" as s_toggle_inactive
     s_toggle_active --> s_toggle_inactive : TOGGLE

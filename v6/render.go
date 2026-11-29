@@ -32,8 +32,13 @@ func Mermaid(m *Machine) string {
 	return b.String()
 }
 
+// writeMermaidNode declares the states a reader needs: the leaves, and any state
+// that is the source of an edge. A compound state with no edge of its own would
+// otherwise appear as a loose box with no meaning in a flat diagram.
 func writeMermaidNode(b *strings.Builder, g Graph) {
-	fmt.Fprintf(b, "    state %q as %s\n", shortID(g.ID), mermaidID(g.ID))
+	if len(g.Children) == 0 || len(g.Edges) > 0 {
+		fmt.Fprintf(b, "    state %q as %s\n", shortID(g.ID), mermaidID(g.ID))
+	}
 	for _, child := range g.Children {
 		writeMermaidNode(b, child)
 	}
