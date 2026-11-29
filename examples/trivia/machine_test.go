@@ -38,6 +38,9 @@ func character(id int) trivia.Character {
 func TestTrace(t *testing.T) {
 	tracetest.Run(t, "testdata/trivia-game-example.golden.json", func(clock xs.Clock, input any) *xs.Actor[*xs.MachineSnapshot[trivia.Context]] {
 		var singles atomic.Int32
+		// Every stub settles after a delay, as the JS stubs do: a Go promise runs on
+		// a goroutine, so a stub that returns at once can settle before the snapshot
+		// that follows send() is taken, and the replay then sees the next state.
 		machine := trivia.Machine().Provide(xs.Implementations{Actors: map[string]xs.ActorLogic{
 			trivia.LoadHomePageCharacters: xs.FromPromise(func(context.Context, xs.PromiseArgs) ([]trivia.Character, error) {
 				time.Sleep(10 * time.Millisecond) // same delay as the JS stub, see trivia-game-example.ts
@@ -49,6 +52,7 @@ func TestTrace(t *testing.T) {
 				return &c, nil
 			}),
 			trivia.LoadRandomCharacters: xs.FromPromise(func(context.Context, xs.PromiseArgs) ([]trivia.Character, error) {
+				time.Sleep(10 * time.Millisecond)
 				return []trivia.Character{character(201), character(202), character(203)}, nil
 			}),
 		}})

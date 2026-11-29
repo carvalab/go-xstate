@@ -23,17 +23,37 @@ import (
 // JS reference: https://github.com/statelyai/xstate/blob/38dcaffb20ec7f3cbb10e6161d8f0ebacca33701/examples/fetch/src/fetchMachine.ts#L4
 // JS trace: scripts/trace/fetch/fetch.ts.
 func TestTrace(t *testing.T) {
+	// The JS promise settles in a microtask, after the snapshot that follows
+	// send(). A Go promise runs on a goroutine and can settle first, which made
+	// this test flake under load. The stub waits for the harness to release it at
+	// the step where the recording expects the result, so the order is fixed.
+	release := make(chan struct{})
+	var attempts atomic.Int32
+	stub := xs.FromPromise(func(_ context.Context, a xs.PromiseArgs) (fetch.Greeting, error) {
+		select {
+		case <-release:
+		case <-time.After(5 * time.Second):
+			return fetch.Greeting{}, errors.New("the test never released the promise")
+		}
+		if attempts.Add(1) < 3 {
+			return fetch.Greeting{}, errors.New("boom")
+		}
+		return fetch.Greeting{Greeting: "Hello, " + a.Input.(fetch.FetchInput).Name + "!"}, nil
+	})
+
 	tracetest.Run(t, "testdata/fetch.golden.json", func(clock xs.Clock, input any) *xs.Actor[*xs.MachineSnapshot[fetch.Context]] {
-		var attempts atomic.Int32
-		stub := xs.FromPromise(func(_ context.Context, a xs.PromiseArgs) (fetch.Greeting, error) {
-			if attempts.Add(1) < 3 {
-				return fetch.Greeting{}, errors.New("boom")
-			}
-			return fetch.Greeting{Greeting: "Hello, " + a.Input.(fetch.FetchInput).Name + "!"}, nil
-		})
 		machine := fetch.Machine().Provide(xs.Implementations{Actors: map[string]xs.ActorLogic{"fetchUser": stub}})
 		return xs.CreateActor(machine, xs.WithClock(clock))
-	})
+	}, tracetest.WithBeforeStep(func(_ int, kind string) {
+		if kind != "wait" {
+			return
+		}
+		select {
+		case release <- struct{}{}:
+		case <-time.After(2 * time.Second):
+			t.Error("no promise was waiting to be released")
+		}
+	}))
 }
 
 // TestStdout compares the printing entry with testdata/fetch.stdout.txt, recorded from

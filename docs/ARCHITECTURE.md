@@ -76,6 +76,15 @@ briefly waits for earlier promises started within a one-millisecond window.
 This approximates JavaScript microtask ordering; it is not a JavaScript event
 loop. Tests that need a particular async boundary use explicit signals.
 
+A promise stub that returns at once sits on that approximation: on a busy
+machine it can settle before the snapshot that follows `Send` is taken, so a
+replayed trace recorded in JavaScript sees a later state. Two ways to fix such a
+test, both used here. Give the stub a small delay, as the trivia stubs do, so the
+snapshot always comes first. Or, when the recording expects the in-flight state
+right after a send, gate the stub and release it with
+`tracetest.WithBeforeStep` at the step where the result is expected, as
+`examples/fetch` does.
+
 `sync.go` tracks the current system and custom-action flag by goroutine ID,
 parsed from the runtime stack header. This supports reentrancy and routes
 warning and unhandled-error callbacks to the current system.

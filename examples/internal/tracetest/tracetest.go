@@ -28,11 +28,32 @@ type golden struct {
 	} `json:"steps"`
 }
 
+// Option adjusts a run.
+type Option func(*runner)
+
+type runner struct {
+	// beforeStep runs before step i of the given kind is performed. A test whose
+	// stub settles immediately uses it to release the stub at the step where the
+	// recording expects the result, so the snapshot after a send cannot race the
+	// promise goroutine.
+	beforeStep func(index int, kind string)
+}
+
+// WithBeforeStep runs fn before each step, with the step index and its kind:
+// "start", "send", "advance", or "wait".
+func WithBeforeStep(fn func(index int, kind string)) Option {
+	return func(r *runner) { r.beforeStep = fn }
+}
+
 // Run creates the actor with create (clock is nil unless the golden file was
 // recorded with a SimulatedClock), starts it, replays every step and compares
 // View(snapshot) with the recorded snapshot.
-func Run[S xs.Snapshot](t *testing.T, goldenPath string, create func(clock xs.Clock, input any) *xs.Actor[S]) {
+func Run[S xs.Snapshot](t *testing.T, goldenPath string, create func(clock xs.Clock, input any) *xs.Actor[S], opts ...Option) {
 	t.Helper()
+	r := runner{}
+	for _, opt := range opts {
+		opt(&r)
+	}
 	raw, err := os.ReadFile(goldenPath)
 	require.NoError(t, err)
 	var g golden
@@ -53,6 +74,9 @@ func Run[S xs.Snapshot](t *testing.T, goldenPath string, create func(clock xs.Cl
 		var name string
 		if json.Unmarshal(s.Step, &name) == nil {
 			require.Equal(t, "start", name)
+			if r.beforeStep != nil {
+				r.beforeStep(i, "start")
+			}
 		} else {
 			var step struct {
 				Send    map[string]any `json:"send"`
@@ -60,6 +84,16 @@ func Run[S xs.Snapshot](t *testing.T, goldenPath string, create func(clock xs.Cl
 				Wait    *float64       `json:"wait"`
 			}
 			require.NoError(t, json.Unmarshal(s.Step, &step))
+			kind := "send"
+			switch {
+			case step.Advance != nil:
+				kind = "advance"
+			case step.Wait != nil:
+				kind = "wait"
+			}
+			if r.beforeStep != nil {
+				r.beforeStep(i, kind)
+			}
 			switch {
 			case step.Send != nil:
 				actor.Send(xs.E(step.Send))
