@@ -1,0 +1,108 @@
+{
+ "xstateVersion": "6.0.0-beta.6",
+ "machine": {
+  "id": "ft",
+  "initial": "a",
+  "states": {
+   "a": {
+    "on": {
+     "GO": {
+      "target": "b"
+     }
+    }
+   },
+   "b": {
+    "type": "final",
+    "output": {
+     "result": 42
+    }
+   }
+  }
+ },
+ "sequences": [
+  {
+   "events": [],
+   "trace": [
+    {
+     "event": null,
+     "value": "a",
+     "context": {},
+     "status": "active",
+     "effects": []
+    }
+   ]
+  },
+  {
+   "events": [
+    {
+     "type": "GO"
+    }
+   ],
+   "trace": [
+    {
+     "event": null,
+     "value": "a",
+     "context": {},
+     "status": "active",
+     "effects": []
+    },
+    {
+     "event": {
+      "type": "GO"
+     },
+     "value": "b",
+     "context": {},
+     "status": "done",
+     "effects": [
+      {
+       "type": "@xstate.terminate",
+       "kind": "builtin"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "events": [
+    {
+     "type": "GO"
+    },
+    {
+     "type": "GO"
+    }
+   ],
+   "trace": [
+    {
+     "event": null,
+     "value": "a",
+     "context": {},
+     "status": "active",
+     "effects": []
+    },
+    {
+     "event": {
+      "type": "GO"
+     },
+     "value": "b",
+     "context": {},
+     "status": "done",
+     "effects": [
+      {
+       "type": "@xstate.terminate",
+       "kind": "builtin"
+      }
+     ]
+    },
+    {
+     "event": {
+      "type": "GO"
+     },
+     "value": "b",
+     "context": {},
+     "status": "done",
+     "effects": []
+    }
+   ]
+  }
+ ]
+}

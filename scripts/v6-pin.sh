@@ -155,6 +155,10 @@ PY
 fi
 
 echo
+echo "re-recording the conformance corpus"
+XSTATE_CLI="$pkg_dir/bin/xstate.js" "$root/scripts/v6-corpus-record.sh"
+
+echo
 echo "recorded. Next:"
 echo "  1. set XStateVersion = \"$version\" and UpstreamCommit = \"$new_commit\" in v6/version.go"
 echo "  2. go test ./v6"

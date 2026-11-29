@@ -1,0 +1,92 @@
+{
+ "xstateVersion": "6.0.0-beta.6",
+ "machine": {
+  "id": "at",
+  "states": {
+   "only": {
+    "on": {
+     "PING": {
+      "actions": []
+     }
+    }
+   }
+  },
+  "initial": "only"
+ },
+ "sequences": [
+  {
+   "events": [],
+   "trace": [
+    {
+     "event": null,
+     "value": "only",
+     "context": {},
+     "status": "active",
+     "effects": []
+    }
+   ]
+  },
+  {
+   "events": [
+    {
+     "type": "PING"
+    }
+   ],
+   "trace": [
+    {
+     "event": null,
+     "value": "only",
+     "context": {},
+     "status": "active",
+     "effects": []
+    },
+    {
+     "event": {
+      "type": "PING"
+     },
+     "value": "only",
+     "context": {},
+     "status": "active",
+     "effects": []
+    }
+   ]
+  },
+  {
+   "events": [
+    {
+     "type": "PING"
+    },
+    {
+     "type": "PING"
+    }
+   ],
+   "trace": [
+    {
+     "event": null,
+     "value": "only",
+     "context": {},
+     "status": "active",
+     "effects": []
+    },
+    {
+     "event": {
+      "type": "PING"
+     },
+     "value": "only",
+     "context": {},
+     "status": "active",
+     "effects": []
+    },
+    {
+     "event": {
+      "type": "PING"
+     },
+     "value": "only",
+     "context": {},
+     "status": "active",
+     "effects": []
+    }
+   ]
+  }
+ ]
+}

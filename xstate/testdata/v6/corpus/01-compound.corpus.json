@@ -1,0 +1,296 @@
+{
+ "xstateVersion": "6.0.0-beta.6",
+ "machine": {
+  "id": "c",
+  "initial": "a",
+  "states": {
+   "a": {
+    "on": {
+     "GO": {
+      "target": "b"
+     }
+    }
+   },
+   "b": {
+    "on": {
+     "BACK": {
+      "target": "a"
+     }
+    }
+   }
+  }
+ },
+ "sequences": [
+  {
+   "events": [],
+   "trace": [
+    {
+     "event": null,
+     "value": "a",
+     "context": {},
+     "status": "active",
+     "effects": []
+    }
+   ]
+  },
+  {
+   "events": [
+    {
+     "type": "BACK"
+    }
+   ],
+   "trace": [
+    {
+     "event": null,
+     "value": "a",
+     "context": {},
+     "status": "active",
+     "effects": []
+    },
+    {
+     "event": {
+      "type": "BACK"
+     },
+     "value": "a",
+     "context": {},
+     "status": "active",
+     "effects": []
+    }
+   ]
+  },
+  {
+   "events": [
+    {
+     "type": "GO"
+    }
+   ],
+   "trace": [
+    {
+     "event": null,
+     "value": "a",
+     "context": {},
+     "status": "active",
+     "effects": []
+    },
+    {
+     "event": {
+      "type": "GO"
+     },
+     "value": "b",
+     "context": {},
+     "status": "active",
+     "effects": []
+    }
+   ]
+  },
+  {
+   "events": [
+    {
+     "type": "BACK"
+    },
+    {
+     "type": "BACK"
+    }
+   ],
+   "trace": [
+    {
+     "event": null,
+     "value": "a",
+     "context": {},
+     "status": "active",
+     "effects": []
+    },
+    {
+     "event": {
+      "type": "BACK"
+     },
+     "value": "a",
+     "context": {},
+     "status": "active",
+     "effects": []
+    },
+    {
+     "event": {
+      "type": "BACK"
+     },
+     "value": "a",
+     "context": {},
+     "status": "active",
+     "effects": []
+    }
+   ]
+  },
+  {
+   "events": [
+    {
+     "type": "BACK"
+    },
+    {
+     "type": "GO"
+    }
+   ],
+   "trace": [
+    {
+     "event": null,
+     "value": "a",
+     "context": {},
+     "status": "active",
+     "effects": []
+    },
+    {
+     "event": {
+      "type": "BACK"
+     },
+     "value": "a",
+     "context": {},
+     "status": "active",
+     "effects": []
+    },
+    {
+     "event": {
+      "type": "GO"
+     },
+     "value": "b",
+     "context": {},
+     "status": "active",
+     "effects": []
+    }
+   ]
+  },
+  {
+   "events": [
+    {
+     "type": "GO"
+    },
+    {
+     "type": "BACK"
+    }
+   ],
+   "trace": [
+    {
+     "event": null,
+     "value": "a",
+     "context": {},
+     "status": "active",
+     "effects": []
+    },
+    {
+     "event": {
+      "type": "GO"
+     },
+     "value": "b",
+     "context": {},
+     "status": "active",
+     "effects": []
+    },
+    {
+     "event": {
+      "type": "BACK"
+     },
+     "value": "a",
+     "context": {},
+     "status": "active",
+     "effects": []
+    }
+   ]
+  },
+  {
+   "events": [
+    {
+     "type": "GO"
+    },
+    {
+     "type": "GO"
+    }
+   ],
+   "trace": [
+    {
+     "event": null,
+     "value": "a",
+     "context": {},
+     "status": "active",
+     "effects": []
+    },
+    {
+     "event": {
+      "type": "GO"
+     },
+     "value": "b",
+     "context": {},
+     "status": "active",
+     "effects": []
+    },
+    {
+     "event": {
+      "type": "GO"
+     },
+     "value": "b",
+     "context": {},
+     "status": "active",
+     "effects": []
+    }
+   ]
+  },
+  {
+   "events": [
+    {
+     "type": "BACK"
+    },
+    {
+     "type": "GO"
+    },
+    {
+     "type": "BACK"
+    },
+    {
+     "type": "GO"
+    }
+   ],
+   "trace": [
+    {
+     "event": null,
+     "value": "a",
+     "context": {},
+     "status": "active",
+     "effects": []
+    },
+    {
+     "event": {
+      "type": "BACK"
+     },
+     "value": "a",
+     "context": {},
+     "status": "active",
+     "effects": []
+    },
+    {
+     "event": {
+      "type": "GO"
+     },
+     "value": "b",
+     "context": {},
+     "status": "active",
+     "effects": []
+    },
+    {
+     "event": {
+      "type": "BACK"
+     },
+     "value": "a",
+     "context": {},
+     "status": "active",
+     "effects": []
+    },
+    {
+     "event": {
+      "type": "GO"
+     },
+     "value": "b",
+     "context": {},
+     "status": "active",
+     "effects": []
+    }
+   ]
+  }
+ ]
+}

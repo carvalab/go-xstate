@@ -43,26 +43,43 @@ func TestHistoryDeepRestoresTheConfiguration(t *testing.T) {
 	}
 }
 
-// JS: (Go-only) a choice state leaves at once, through its own transitions
+// JS: (Go-only) a choice state picks its target with a function and leaves at once
 func TestChoiceStateTransitionsOnEntry(t *testing.T) {
-	machine, err := xs6.MachineFromJSON(map[string]any{
-		"id":      "c",
-		"initial": "start",
-		"states": map[string]any{
-			"start":  map[string]any{"on": map[string]any{"GO": map[string]any{"target": "decide"}}},
-			"decide": map[string]any{"type": "choice", "always": []any{map[string]any{"target": "left"}}},
-			"left":   map[string]any{},
-			"right":  map[string]any{},
+	machine := xs6.CreateMachine(xs6.Config{
+		Initial: "start",
+		States: []xs6.StateConfig{
+			{Key: "start", On: xs6.Transitions{{Event: "GO", Target: "decide"}}},
+			{Key: "decide", Type: "choice", Choice: func(s *xs6.Snapshot) string {
+				if s.Context.(map[string]any)["vip"] == true {
+					return "right"
+				}
+				return "left"
+			}},
+			{Key: "left"},
+			{Key: "right"},
 		},
+		Context: map[string]any{"vip": false},
 	})
-	if err != nil {
-		t.Fatal(err)
-	}
 	actor := xs6.CreateActor(machine).Start()
 	defer actor.Stop()
 	actor.Send(xs6.Event{"type": "GO"})
-	if got := snapshotValue(t, machine, actor); got != "left" {
-		t.Fatalf("value = %q, want left: a choice state must not be the resting state", got)
+	if got := actor.GetSnapshot().Value; got != "left" {
+		t.Fatalf("value = %v, want left: a choice state must not be the resting state", got)
+	}
+}
+
+// JS: (Go-only) a JSON definition cannot carry a choice function, and says so
+func TestJSON_ChoiceIsRefused(t *testing.T) {
+	_, err := xs6.MachineFromJSON(map[string]any{
+		"id": "c", "initial": "x",
+		"states": map[string]any{
+			"x":      map[string]any{"on": map[string]any{"GO": map[string]any{"target": "pick"}}},
+			"pick":   map[string]any{"type": "choice"},
+			"target": map[string]any{},
+		},
+	})
+	if err == nil {
+		t.Fatal("a data-only choice state must be refused")
 	}
 }
 

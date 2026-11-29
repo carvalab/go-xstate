@@ -1,0 +1,118 @@
+{
+ "xstateVersion": "6.0.0-beta.6",
+ "machine": {
+  "id": "fd",
+  "initial": "work",
+  "states": {
+   "work": {
+    "initial": "task",
+    "states": {
+     "task": {
+      "on": {
+       "FINISH": {
+        "target": "done"
+       }
+      }
+     },
+     "done": {
+      "type": "final",
+      "output": {
+       "ok": true
+      }
+     }
+    },
+    "on": {
+     "xstate.done.state": {
+      "matches": {
+       "stateId": "fd.work"
+      },
+      "target": "complete"
+     }
+    }
+   },
+   "complete": {}
+  }
+ },
+ "sequences": [
+  {
+   "events": [],
+   "trace": [
+    {
+     "event": null,
+     "value": {
+      "work": "task"
+     },
+     "context": {},
+     "status": "active",
+     "effects": []
+    }
+   ]
+  },
+  {
+   "events": [
+    {
+     "type": "FINISH"
+    }
+   ],
+   "trace": [
+    {
+     "event": null,
+     "value": {
+      "work": "task"
+     },
+     "context": {},
+     "status": "active",
+     "effects": []
+    },
+    {
+     "event": {
+      "type": "FINISH"
+     },
+     "value": "complete",
+     "context": {},
+     "status": "active",
+     "effects": []
+    }
+   ]
+  },
+  {
+   "events": [
+    {
+     "type": "FINISH"
+    },
+    {
+     "type": "FINISH"
+    }
+   ],
+   "trace": [
+    {
+     "event": null,
+     "value": {
+      "work": "task"
+     },
+     "context": {},
+     "status": "active",
+     "effects": []
+    },
+    {
+     "event": {
+      "type": "FINISH"
+     },
+     "value": "complete",
+     "context": {},
+     "status": "active",
+     "effects": []
+    },
+    {
+     "event": {
+      "type": "FINISH"
+     },
+     "value": "complete",
+     "context": {},
+     "status": "active",
+     "effects": []
+    }
+   ]
+  }
+ ]
+}

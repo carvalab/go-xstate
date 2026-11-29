@@ -97,6 +97,13 @@ func (m *Machine) microstep(s *Snapshot, event Event) bool {
 // did. The caller loops until none applies.
 func (m *Machine) eventless(s *Snapshot) bool {
 	for _, atom := range s.config {
+		if atom.typ == "choice" && atom.choice != nil {
+			if target := atom.choice(s); target != "" {
+				m.applyOne(s, selection{source: atom, t: Transition{Target: target}}, Event(nil))
+				s.Value = m.value(s.config)
+				return true
+			}
+		}
 		for node := atom; node != nil; node = node.parent {
 			for _, t := range node.always {
 				if t.Guard != nil && !t.Guard(s, nil) {

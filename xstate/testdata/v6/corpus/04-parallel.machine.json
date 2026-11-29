@@ -1,0 +1,32 @@
+{
+  "id": "p",
+  "type": "parallel",
+  "states": {
+    "left": {
+      "initial": "l1",
+      "states": {
+        "l1": {
+          "on": {
+            "GO": {
+              "target": "l2"
+            }
+          }
+        },
+        "l2": {}
+      }
+    },
+    "right": {
+      "initial": "r1",
+      "states": {
+        "r1": {
+          "on": {
+            "GO": {
+              "target": "r2"
+            }
+          }
+        },
+        "r2": {}
+      }
+    }
+  }
+}

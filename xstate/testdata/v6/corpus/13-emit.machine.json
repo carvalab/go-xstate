@@ -1,0 +1,21 @@
+{
+  "id": "em",
+  "initial": "idle",
+  "states": {
+    "idle": {
+      "on": {
+        "GO": {
+          "actions": [
+            {
+              "type": "@xstate.emit",
+              "event": {
+                "type": "PING",
+                "n": 1
+              }
+            }
+          ]
+        }
+      }
+    }
+  }
+}

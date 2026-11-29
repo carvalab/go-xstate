@@ -1,0 +1,757 @@
+{
+ "xstateVersion": "6.0.0-beta.6",
+ "machine": {
+  "id": "hs",
+  "initial": "on",
+  "states": {
+   "on": {
+    "initial": "x",
+    "states": {
+     "x": {
+      "on": {
+       "NEXT": {
+        "target": "y"
+       }
+      }
+     },
+     "y": {},
+     "hist": {
+      "type": "history",
+      "target": "x"
+     }
+    },
+    "on": {
+     "OFF": {
+      "target": "off"
+     }
+    }
+   },
+   "off": {
+    "on": {
+     "BACK": {
+      "target": "on.hist"
+     }
+    }
+   }
+  }
+ },
+ "sequences": [
+  {
+   "events": [],
+   "trace": [
+    {
+     "event": null,
+     "value": {
+      "on": "x"
+     },
+     "context": {},
+     "status": "active",
+     "effects": []
+    }
+   ]
+  },
+  {
+   "events": [
+    {
+     "type": "BACK"
+    }
+   ],
+   "trace": [
+    {
+     "event": null,
+     "value": {
+      "on": "x"
+     },
+     "context": {},
+     "status": "active",
+     "effects": []
+    },
+    {
+     "event": {
+      "type": "BACK"
+     },
+     "value": {
+      "on": "x"
+     },
+     "context": {},
+     "status": "active",
+     "effects": []
+    }
+   ]
+  },
+  {
+   "events": [
+    {
+     "type": "initial"
+    }
+   ],
+   "trace": [
+    {
+     "event": null,
+     "value": {
+      "on": "x"
+     },
+     "context": {},
+     "status": "active",
+     "effects": []
+    },
+    {
+     "event": {
+      "type": "initial"
+     },
+     "value": {
+      "on": "x"
+     },
+     "context": {},
+     "status": "active",
+     "effects": []
+    }
+   ]
+  },
+  {
+   "events": [
+    {
+     "type": "on"
+    }
+   ],
+   "trace": [
+    {
+     "event": null,
+     "value": {
+      "on": "x"
+     },
+     "context": {},
+     "status": "active",
+     "effects": []
+    },
+    {
+     "event": {
+      "type": "on"
+     },
+     "value": {
+      "on": "x"
+     },
+     "context": {},
+     "status": "active",
+     "effects": []
+    }
+   ]
+  },
+  {
+   "events": [
+    {
+     "type": "states"
+    }
+   ],
+   "trace": [
+    {
+     "event": null,
+     "value": {
+      "on": "x"
+     },
+     "context": {},
+     "status": "active",
+     "effects": []
+    },
+    {
+     "event": {
+      "type": "states"
+     },
+     "value": {
+      "on": "x"
+     },
+     "context": {},
+     "status": "active",
+     "effects": []
+    }
+   ]
+  },
+  {
+   "events": [
+    {
+     "type": "BACK"
+    },
+    {
+     "type": "BACK"
+    }
+   ],
+   "trace": [
+    {
+     "event": null,
+     "value": {
+      "on": "x"
+     },
+     "context": {},
+     "status": "active",
+     "effects": []
+    },
+    {
+     "event": {
+      "type": "BACK"
+     },
+     "value": {
+      "on": "x"
+     },
+     "context": {},
+     "status": "active",
+     "effects": []
+    },
+    {
+     "event": {
+      "type": "BACK"
+     },
+     "value": {
+      "on": "x"
+     },
+     "context": {},
+     "status": "active",
+     "effects": []
+    }
+   ]
+  },
+  {
+   "events": [
+    {
+     "type": "BACK"
+    },
+    {
+     "type": "initial"
+    }
+   ],
+   "trace": [
+    {
+     "event": null,
+     "value": {
+      "on": "x"
+     },
+     "context": {},
+     "status": "active",
+     "effects": []
+    },
+    {
+     "event": {
+      "type": "BACK"
+     },
+     "value": {
+      "on": "x"
+     },
+     "context": {},
+     "status": "active",
+     "effects": []
+    },
+    {
+     "event": {
+      "type": "initial"
+     },
+     "value": {
+      "on": "x"
+     },
+     "context": {},
+     "status": "active",
+     "effects": []
+    }
+   ]
+  },
+  {
+   "events": [
+    {
+     "type": "BACK"
+    },
+    {
+     "type": "on"
+    }
+   ],
+   "trace": [
+    {
+     "event": null,
+     "value": {
+      "on": "x"
+     },
+     "context": {},
+     "status": "active",
+     "effects": []
+    },
+    {
+     "event": {
+      "type": "BACK"
+     },
+     "value": {
+      "on": "x"
+     },
+     "context": {},
+     "status": "active",
+     "effects": []
+    },
+    {
+     "event": {
+      "type": "on"
+     },
+     "value": {
+      "on": "x"
+     },
+     "context": {},
+     "status": "active",
+     "effects": []
+    }
+   ]
+  },
+  {
+   "events": [
+    {
+     "type": "BACK"
+    },
+    {
+     "type": "states"
+    }
+   ],
+   "trace": [
+    {
+     "event": null,
+     "value": {
+      "on": "x"
+     },
+     "context": {},
+     "status": "active",
+     "effects": []
+    },
+    {
+     "event": {
+      "type": "BACK"
+     },
+     "value": {
+      "on": "x"
+     },
+     "context": {},
+     "status": "active",
+     "effects": []
+    },
+    {
+     "event": {
+      "type": "states"
+     },
+     "value": {
+      "on": "x"
+     },
+     "context": {},
+     "status": "active",
+     "effects": []
+    }
+   ]
+  },
+  {
+   "events": [
+    {
+     "type": "initial"
+    },
+    {
+     "type": "BACK"
+    }
+   ],
+   "trace": [
+    {
+     "event": null,
+     "value": {
+      "on": "x"
+     },
+     "context": {},
+     "status": "active",
+     "effects": []
+    },
+    {
+     "event": {
+      "type": "initial"
+     },
+     "value": {
+      "on": "x"
+     },
+     "context": {},
+     "status": "active",
+     "effects": []
+    },
+    {
+     "event": {
+      "type": "BACK"
+     },
+     "value": {
+      "on": "x"
+     },
+     "context": {},
+     "status": "active",
+     "effects": []
+    }
+   ]
+  },
+  {
+   "events": [
+    {
+     "type": "initial"
+    },
+    {
+     "type": "initial"
+    }
+   ],
+   "trace": [
+    {
+     "event": null,
+     "value": {
+      "on": "x"
+     },
+     "context": {},
+     "status": "active",
+     "effects": []
+    },
+    {
+     "event": {
+      "type": "initial"
+     },
+     "value": {
+      "on": "x"
+     },
+     "context": {},
+     "status": "active",
+     "effects": []
+    },
+    {
+     "event": {
+      "type": "initial"
+     },
+     "value": {
+      "on": "x"
+     },
+     "context": {},
+     "status": "active",
+     "effects": []
+    }
+   ]
+  },
+  {
+   "events": [
+    {
+     "type": "initial"
+    },
+    {
+     "type": "on"
+    }
+   ],
+   "trace": [
+    {
+     "event": null,
+     "value": {
+      "on": "x"
+     },
+     "context": {},
+     "status": "active",
+     "effects": []
+    },
+    {
+     "event": {
+      "type": "initial"
+     },
+     "value": {
+      "on": "x"
+     },
+     "context": {},
+     "status": "active",
+     "effects": []
+    },
+    {
+     "event": {
+      "type": "on"
+     },
+     "value": {
+      "on": "x"
+     },
+     "context": {},
+     "status": "active",
+     "effects": []
+    }
+   ]
+  },
+  {
+   "events": [
+    {
+     "type": "initial"
+    },
+    {
+     "type": "states"
+    }
+   ],
+   "trace": [
+    {
+     "event": null,
+     "value": {
+      "on": "x"
+     },
+     "context": {},
+     "status": "active",
+     "effects": []
+    },
+    {
+     "event": {
+      "type": "initial"
+     },
+     "value": {
+      "on": "x"
+     },
+     "context": {},
+     "status": "active",
+     "effects": []
+    },
+    {
+     "event": {
+      "type": "states"
+     },
+     "value": {
+      "on": "x"
+     },
+     "context": {},
+     "status": "active",
+     "effects": []
+    }
+   ]
+  },
+  {
+   "events": [
+    {
+     "type": "on"
+    },
+    {
+     "type": "BACK"
+    }
+   ],
+   "trace": [
+    {
+     "event": null,
+     "value": {
+      "on": "x"
+     },
+     "context": {},
+     "status": "active",
+     "effects": []
+    },
+    {
+     "event": {
+      "type": "on"
+     },
+     "value": {
+      "on": "x"
+     },
+     "context": {},
+     "status": "active",
+     "effects": []
+    },
+    {
+     "event": {
+      "type": "BACK"
+     },
+     "value": {
+      "on": "x"
+     },
+     "context": {},
+     "status": "active",
+     "effects": []
+    }
+   ]
+  },
+  {
+   "events": [
+    {
+     "type": "on"
+    },
+    {
+     "type": "initial"
+    }
+   ],
+   "trace": [
+    {
+     "event": null,
+     "value": {
+      "on": "x"
+     },
+     "context": {},
+     "status": "active",
+     "effects": []
+    },
+    {
+     "event": {
+      "type": "on"
+     },
+     "value": {
+      "on": "x"
+     },
+     "context": {},
+     "status": "active",
+     "effects": []
+    },
+    {
+     "event": {
+      "type": "initial"
+     },
+     "value": {
+      "on": "x"
+     },
+     "context": {},
+     "status": "active",
+     "effects": []
+    }
+   ]
+  },
+  {
+   "events": [
+    {
+     "type": "on"
+    },
+    {
+     "type": "on"
+    }
+   ],
+   "trace": [
+    {
+     "event": null,
+     "value": {
+      "on": "x"
+     },
+     "context": {},
+     "status": "active",
+     "effects": []
+    },
+    {
+     "event": {
+      "type": "on"
+     },
+     "value": {
+      "on": "x"
+     },
+     "context": {},
+     "status": "active",
+     "effects": []
+    },
+    {
+     "event": {
+      "type": "on"
+     },
+     "value": {
+      "on": "x"
+     },
+     "context": {},
+     "status": "active",
+     "effects": []
+    }
+   ]
+  },
+  {
+   "events": [
+    {
+     "type": "on"
+    },
+    {
+     "type": "states"
+    }
+   ],
+   "trace": [
+    {
+     "event": null,
+     "value": {
+      "on": "x"
+     },
+     "context": {},
+     "status": "active",
+     "effects": []
+    },
+    {
+     "event": {
+      "type": "on"
+     },
+     "value": {
+      "on": "x"
+     },
+     "context": {},
+     "status": "active",
+     "effects": []
+    },
+    {
+     "event": {
+      "type": "states"
+     },
+     "value": {
+      "on": "x"
+     },
+     "context": {},
+     "status": "active",
+     "effects": []
+    }
+   ]
+  },
+  {
+   "events": [
+    {
+     "type": "BACK"
+    },
+    {
+     "type": "initial"
+    },
+    {
+     "type": "BACK"
+    },
+    {
+     "type": "states"
+    }
+   ],
+   "trace": [
+    {
+     "event": null,
+     "value": {
+      "on": "x"
+     },
+     "context": {},
+     "status": "active",
+     "effects": []
+    },
+    {
+     "event": {
+      "type": "BACK"
+     },
+     "value": {
+      "on": "x"
+     },
+     "context": {},
+     "status": "active",
+     "effects": []
+    },
+    {
+     "event": {
+      "type": "initial"
+     },
+     "value": {
+      "on": "x"
+     },
+     "context": {},
+     "status": "active",
+     "effects": []
+    },
+    {
+     "event": {
+      "type": "BACK"
+     },
+     "value": {
+      "on": "x"
+     },
+     "context": {},
+     "status": "active",
+     "effects": []
+    },
+    {
+     "event": {
+      "type": "states"
+     },
+     "value": {
+      "on": "x"
+     },
+     "context": {},
+     "status": "active",
+     "effects": []
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,31 @@
+{
+  "id": "pr",
+  "type": "parallel",
+  "states": {
+    "one": {
+      "initial": "i1",
+      "states": {
+        "i1": {},
+        "i2": {}
+      }
+    },
+    "two": {
+      "initial": "t1",
+      "states": {
+        "t1": {
+          "on": {
+            "EDIT": {
+              "target": "t2"
+            }
+          }
+        },
+        "t2": {}
+      }
+    }
+  },
+  "on": {
+    "JUMP": {
+      "target": "#pr.one.i2"
+    }
+  }
+}

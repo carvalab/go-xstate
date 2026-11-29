@@ -84,8 +84,20 @@ func runTrace(t *testing.T, dir, name string) []step {
 	defer actor.Stop()
 	out := []step{snapshotStep(actor.GetSnapshot())}
 	for _, e := range events {
+		before := actor.GetSnapshot()
 		actor.Send(xs6.Event(e))
-		out = append(out, snapshotStep(actor.GetSnapshot()))
+		out = append(out, stepAfter(before, actor.GetSnapshot()))
+	}
+	return out
+}
+
+// stepAfter reports the effects of this step only. The CLI reports the effects a
+// transition produced, so a send that changed nothing reports none, even though the
+// snapshot still carries the effects of the step that produced it.
+func stepAfter(before, now *xs6.Snapshot) step {
+	out := snapshotStep(now)
+	if now == before {
+		out.Effects = nil
 	}
 	return out
 }

@@ -1,0 +1,230 @@
+{
+ "xstateVersion": "6.0.0-beta.6",
+ "machine": {
+  "id": "i",
+  "initial": "a",
+  "context": {
+   "n": 0
+  },
+  "states": {
+   "a": {
+    "on": {
+     "PING": {
+      "actions": [
+       {
+        "type": "@xstate.log",
+        "expr": "ping"
+       }
+      ]
+     },
+     "GO": {
+      "target": "b"
+     }
+    }
+   },
+   "b": {}
+  }
+ },
+ "sequences": [
+  {
+   "events": [],
+   "trace": [
+    {
+     "event": null,
+     "value": "a",
+     "context": {
+      "n": 0
+     },
+     "status": "active",
+     "effects": []
+    }
+   ]
+  },
+  {
+   "events": [
+    {
+     "type": "GO"
+    }
+   ],
+   "trace": [
+    {
+     "event": null,
+     "value": "a",
+     "context": {
+      "n": 0
+     },
+     "status": "active",
+     "effects": []
+    },
+    {
+     "event": {
+      "type": "GO"
+     },
+     "value": "b",
+     "context": {
+      "n": 0
+     },
+     "status": "active",
+     "effects": []
+    }
+   ]
+  },
+  {
+   "events": [
+    {
+     "type": "GO"
+    },
+    {
+     "type": "GO"
+    }
+   ],
+   "trace": [
+    {
+     "event": null,
+     "value": "a",
+     "context": {
+      "n": 0
+     },
+     "status": "active",
+     "effects": []
+    },
+    {
+     "event": {
+      "type": "GO"
+     },
+     "value": "b",
+     "context": {
+      "n": 0
+     },
+     "status": "active",
+     "effects": []
+    },
+    {
+     "event": {
+      "type": "GO"
+     },
+     "value": "b",
+     "context": {
+      "n": 0
+     },
+     "status": "active",
+     "effects": []
+    }
+   ]
+  },
+  {
+   "events": [
+    {
+     "type": "GO"
+    },
+    {
+     "type": "PING"
+    }
+   ],
+   "trace": [
+    {
+     "event": null,
+     "value": "a",
+     "context": {
+      "n": 0
+     },
+     "status": "active",
+     "effects": []
+    },
+    {
+     "event": {
+      "type": "GO"
+     },
+     "value": "b",
+     "context": {
+      "n": 0
+     },
+     "status": "active",
+     "effects": []
+    },
+    {
+     "event": {
+      "type": "PING"
+     },
+     "value": "b",
+     "context": {
+      "n": 0
+     },
+     "status": "active",
+     "effects": []
+    }
+   ]
+  },
+  {
+   "events": [
+    {
+     "type": "GO"
+    },
+    {
+     "type": "PING"
+    },
+    {
+     "type": "GO"
+    },
+    {
+     "type": "PING"
+    }
+   ],
+   "trace": [
+    {
+     "event": null,
+     "value": "a",
+     "context": {
+      "n": 0
+     },
+     "status": "active",
+     "effects": []
+    },
+    {
+     "event": {
+      "type": "GO"
+     },
+     "value": "b",
+     "context": {
+      "n": 0
+     },
+     "status": "active",
+     "effects": []
+    },
+    {
+     "event": {
+      "type": "PING"
+     },
+     "value": "b",
+     "context": {
+      "n": 0
+     },
+     "status": "active",
+     "effects": []
+    },
+    {
+     "event": {
+      "type": "GO"
+     },
+     "value": "b",
+     "context": {
+      "n": 0
+     },
+     "status": "active",
+     "effects": []
+    },
+    {
+     "event": {
+      "type": "PING"
+     },
+     "value": "b",
+     "context": {
+      "n": 0
+     },
+     "status": "active",
+     "effects": []
+    }
+   ]
+  }
+ ]
+}

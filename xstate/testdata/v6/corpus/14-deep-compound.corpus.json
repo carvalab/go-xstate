@@ -1,0 +1,128 @@
+{
+ "xstateVersion": "6.0.0-beta.6",
+ "machine": {
+  "id": "dc",
+  "initial": "a",
+  "states": {
+   "a": {
+    "initial": "b",
+    "states": {
+     "b": {
+      "initial": "c",
+      "states": {
+       "c": {
+        "on": {
+         "GO": {
+          "target": "d"
+         }
+        }
+       },
+       "d": {}
+      }
+     }
+    }
+   },
+   "e": {}
+  }
+ },
+ "sequences": [
+  {
+   "events": [],
+   "trace": [
+    {
+     "event": null,
+     "value": {
+      "a": {
+       "b": "c"
+      }
+     },
+     "context": {},
+     "status": "active",
+     "effects": []
+    }
+   ]
+  },
+  {
+   "events": [
+    {
+     "type": "GO"
+    }
+   ],
+   "trace": [
+    {
+     "event": null,
+     "value": {
+      "a": {
+       "b": "c"
+      }
+     },
+     "context": {},
+     "status": "active",
+     "effects": []
+    },
+    {
+     "event": {
+      "type": "GO"
+     },
+     "value": {
+      "a": {
+       "b": "d"
+      }
+     },
+     "context": {},
+     "status": "active",
+     "effects": []
+    }
+   ]
+  },
+  {
+   "events": [
+    {
+     "type": "GO"
+    },
+    {
+     "type": "GO"
+    }
+   ],
+   "trace": [
+    {
+     "event": null,
+     "value": {
+      "a": {
+       "b": "c"
+      }
+     },
+     "context": {},
+     "status": "active",
+     "effects": []
+    },
+    {
+     "event": {
+      "type": "GO"
+     },
+     "value": {
+      "a": {
+       "b": "d"
+      }
+     },
+     "context": {},
+     "status": "active",
+     "effects": []
+    },
+    {
+     "event": {
+      "type": "GO"
+     },
+     "value": {
+      "a": {
+       "b": "d"
+      }
+     },
+     "context": {},
+     "status": "active",
+     "effects": []
+    }
+   ]
+  }
+ ]
+}

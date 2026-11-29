@@ -1,0 +1,33 @@
+{
+  "id": "fd",
+  "initial": "work",
+  "states": {
+    "work": {
+      "initial": "task",
+      "states": {
+        "task": {
+          "on": {
+            "FINISH": {
+              "target": "done"
+            }
+          }
+        },
+        "done": {
+          "type": "final",
+          "output": {
+            "ok": true
+          }
+        }
+      },
+      "on": {
+        "xstate.done.state": {
+          "matches": {
+            "stateId": "fd.work"
+          },
+          "target": "complete"
+        }
+      }
+    },
+    "complete": {}
+  }
+}

@@ -1,0 +1,373 @@
+{
+ "xstateVersion": "6.0.0-beta.6",
+ "machine": {
+  "id": "pr",
+  "type": "parallel",
+  "states": {
+   "one": {
+    "initial": "i1",
+    "states": {
+     "i1": {},
+     "i2": {}
+    }
+   },
+   "two": {
+    "initial": "t1",
+    "states": {
+     "t1": {
+      "on": {
+       "EDIT": {
+        "target": "t2"
+       }
+      }
+     },
+     "t2": {}
+    }
+   }
+  },
+  "on": {
+   "JUMP": {
+    "target": "#pr.one.i2"
+   }
+  }
+ },
+ "sequences": [
+  {
+   "events": [],
+   "trace": [
+    {
+     "event": null,
+     "value": {
+      "one": "i1",
+      "two": "t1"
+     },
+     "context": {},
+     "status": "active",
+     "effects": []
+    }
+   ]
+  },
+  {
+   "events": [
+    {
+     "type": "EDIT"
+    }
+   ],
+   "trace": [
+    {
+     "event": null,
+     "value": {
+      "one": "i1",
+      "two": "t1"
+     },
+     "context": {},
+     "status": "active",
+     "effects": []
+    },
+    {
+     "event": {
+      "type": "EDIT"
+     },
+     "value": {
+      "one": "i1",
+      "two": "t2"
+     },
+     "context": {},
+     "status": "active",
+     "effects": []
+    }
+   ]
+  },
+  {
+   "events": [
+    {
+     "type": "JUMP"
+    }
+   ],
+   "trace": [
+    {
+     "event": null,
+     "value": {
+      "one": "i1",
+      "two": "t1"
+     },
+     "context": {},
+     "status": "active",
+     "effects": []
+    },
+    {
+     "event": {
+      "type": "JUMP"
+     },
+     "value": {
+      "one": "i2",
+      "two": "t1"
+     },
+     "context": {},
+     "status": "active",
+     "effects": []
+    }
+   ]
+  },
+  {
+   "events": [
+    {
+     "type": "EDIT"
+    },
+    {
+     "type": "EDIT"
+    }
+   ],
+   "trace": [
+    {
+     "event": null,
+     "value": {
+      "one": "i1",
+      "two": "t1"
+     },
+     "context": {},
+     "status": "active",
+     "effects": []
+    },
+    {
+     "event": {
+      "type": "EDIT"
+     },
+     "value": {
+      "one": "i1",
+      "two": "t2"
+     },
+     "context": {},
+     "status": "active",
+     "effects": []
+    },
+    {
+     "event": {
+      "type": "EDIT"
+     },
+     "value": {
+      "one": "i1",
+      "two": "t2"
+     },
+     "context": {},
+     "status": "active",
+     "effects": []
+    }
+   ]
+  },
+  {
+   "events": [
+    {
+     "type": "EDIT"
+    },
+    {
+     "type": "JUMP"
+    }
+   ],
+   "trace": [
+    {
+     "event": null,
+     "value": {
+      "one": "i1",
+      "two": "t1"
+     },
+     "context": {},
+     "status": "active",
+     "effects": []
+    },
+    {
+     "event": {
+      "type": "EDIT"
+     },
+     "value": {
+      "one": "i1",
+      "two": "t2"
+     },
+     "context": {},
+     "status": "active",
+     "effects": []
+    },
+    {
+     "event": {
+      "type": "JUMP"
+     },
+     "value": {
+      "one": "i2",
+      "two": "t2"
+     },
+     "context": {},
+     "status": "active",
+     "effects": []
+    }
+   ]
+  },
+  {
+   "events": [
+    {
+     "type": "JUMP"
+    },
+    {
+     "type": "EDIT"
+    }
+   ],
+   "trace": [
+    {
+     "event": null,
+     "value": {
+      "one": "i1",
+      "two": "t1"
+     },
+     "context": {},
+     "status": "active",
+     "effects": []
+    },
+    {
+     "event": {
+      "type": "JUMP"
+     },
+     "value": {
+      "one": "i2",
+      "two": "t1"
+     },
+     "context": {},
+     "status": "active",
+     "effects": []
+    },
+    {
+     "event": {
+      "type": "EDIT"
+     },
+     "value": {
+      "one": "i2",
+      "two": "t2"
+     },
+     "context": {},
+     "status": "active",
+     "effects": []
+    }
+   ]
+  },
+  {
+   "events": [
+    {
+     "type": "JUMP"
+    },
+    {
+     "type": "JUMP"
+    }
+   ],
+   "trace": [
+    {
+     "event": null,
+     "value": {
+      "one": "i1",
+      "two": "t1"
+     },
+     "context": {},
+     "status": "active",
+     "effects": []
+    },
+    {
+     "event": {
+      "type": "JUMP"
+     },
+     "value": {
+      "one": "i2",
+      "two": "t1"
+     },
+     "context": {},
+     "status": "active",
+     "effects": []
+    },
+    {
+     "event": {
+      "type": "JUMP"
+     },
+     "value": {
+      "one": "i2",
+      "two": "t1"
+     },
+     "context": {},
+     "status": "active",
+     "effects": []
+    }
+   ]
+  },
+  {
+   "events": [
+    {
+     "type": "EDIT"
+    },
+    {
+     "type": "JUMP"
+    },
+    {
+     "type": "EDIT"
+    },
+    {
+     "type": "JUMP"
+    }
+   ],
+   "trace": [
+    {
+     "event": null,
+     "value": {
+      "one": "i1",
+      "two": "t1"
+     },
+     "context": {},
+     "status": "active",
+     "effects": []
+    },
+    {
+     "event": {
+      "type": "EDIT"
+     },
+     "value": {
+      "one": "i1",
+      "two": "t2"
+     },
+     "context": {},
+     "status": "active",
+     "effects": []
+    },
+    {
+     "event": {
+      "type": "JUMP"
+     },
+     "value": {
+      "one": "i2",
+      "two": "t2"
+     },
+     "context": {},
+     "status": "active",
+     "effects": []
+    },
+    {
+     "event": {
+      "type": "EDIT"
+     },
+     "value": {
+      "one": "i2",
+      "two": "t2"
+     },
+     "context": {},
+     "status": "active",
+     "effects": []
+    },
+    {
+     "event": {
+      "type": "JUMP"
+     },
+     "value": {
+      "one": "i2",
+      "two": "t2"
+     },
+     "context": {},
+     "status": "active",
+     "effects": []
+    }
+   ]
+  }
+ ]
+}

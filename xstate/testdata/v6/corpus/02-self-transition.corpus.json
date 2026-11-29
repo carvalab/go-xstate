@@ -1,0 +1,293 @@
+{
+ "xstateVersion": "6.0.0-beta.6",
+ "machine": {
+  "id": "s",
+  "initial": "a",
+  "states": {
+   "a": {
+    "on": {
+     "AGAIN": {
+      "target": "a"
+     },
+     "NEXT": {
+      "target": "b"
+     }
+    }
+   },
+   "b": {}
+  }
+ },
+ "sequences": [
+  {
+   "events": [],
+   "trace": [
+    {
+     "event": null,
+     "value": "a",
+     "context": {},
+     "status": "active",
+     "effects": []
+    }
+   ]
+  },
+  {
+   "events": [
+    {
+     "type": "AGAIN"
+    }
+   ],
+   "trace": [
+    {
+     "event": null,
+     "value": "a",
+     "context": {},
+     "status": "active",
+     "effects": []
+    },
+    {
+     "event": {
+      "type": "AGAIN"
+     },
+     "value": "a",
+     "context": {},
+     "status": "active",
+     "effects": []
+    }
+   ]
+  },
+  {
+   "events": [
+    {
+     "type": "NEXT"
+    }
+   ],
+   "trace": [
+    {
+     "event": null,
+     "value": "a",
+     "context": {},
+     "status": "active",
+     "effects": []
+    },
+    {
+     "event": {
+      "type": "NEXT"
+     },
+     "value": "b",
+     "context": {},
+     "status": "active",
+     "effects": []
+    }
+   ]
+  },
+  {
+   "events": [
+    {
+     "type": "AGAIN"
+    },
+    {
+     "type": "AGAIN"
+    }
+   ],
+   "trace": [
+    {
+     "event": null,
+     "value": "a",
+     "context": {},
+     "status": "active",
+     "effects": []
+    },
+    {
+     "event": {
+      "type": "AGAIN"
+     },
+     "value": "a",
+     "context": {},
+     "status": "active",
+     "effects": []
+    },
+    {
+     "event": {
+      "type": "AGAIN"
+     },
+     "value": "a",
+     "context": {},
+     "status": "active",
+     "effects": []
+    }
+   ]
+  },
+  {
+   "events": [
+    {
+     "type": "AGAIN"
+    },
+    {
+     "type": "NEXT"
+    }
+   ],
+   "trace": [
+    {
+     "event": null,
+     "value": "a",
+     "context": {},
+     "status": "active",
+     "effects": []
+    },
+    {
+     "event": {
+      "type": "AGAIN"
+     },
+     "value": "a",
+     "context": {},
+     "status": "active",
+     "effects": []
+    },
+    {
+     "event": {
+      "type": "NEXT"
+     },
+     "value": "b",
+     "context": {},
+     "status": "active",
+     "effects": []
+    }
+   ]
+  },
+  {
+   "events": [
+    {
+     "type": "NEXT"
+    },
+    {
+     "type": "AGAIN"
+    }
+   ],
+   "trace": [
+    {
+     "event": null,
+     "value": "a",
+     "context": {},
+     "status": "active",
+     "effects": []
+    },
+    {
+     "event": {
+      "type": "NEXT"
+     },
+     "value": "b",
+     "context": {},
+     "status": "active",
+     "effects": []
+    },
+    {
+     "event": {
+      "type": "AGAIN"
+     },
+     "value": "b",
+     "context": {},
+     "status": "active",
+     "effects": []
+    }
+   ]
+  },
+  {
+   "events": [
+    {
+     "type": "NEXT"
+    },
+    {
+     "type": "NEXT"
+    }
+   ],
+   "trace": [
+    {
+     "event": null,
+     "value": "a",
+     "context": {},
+     "status": "active",
+     "effects": []
+    },
+    {
+     "event": {
+      "type": "NEXT"
+     },
+     "value": "b",
+     "context": {},
+     "status": "active",
+     "effects": []
+    },
+    {
+     "event": {
+      "type": "NEXT"
+     },
+     "value": "b",
+     "context": {},
+     "status": "active",
+     "effects": []
+    }
+   ]
+  },
+  {
+   "events": [
+    {
+     "type": "AGAIN"
+    },
+    {
+     "type": "NEXT"
+    },
+    {
+     "type": "AGAIN"
+    },
+    {
+     "type": "NEXT"
+    }
+   ],
+   "trace": [
+    {
+     "event": null,
+     "value": "a",
+     "context": {},
+     "status": "active",
+     "effects": []
+    },
+    {
+     "event": {
+      "type": "AGAIN"
+     },
+     "value": "a",
+     "context": {},
+     "status": "active",
+     "effects": []
+    },
+    {
+     "event": {
+      "type": "NEXT"
+     },
+     "value": "b",
+     "context": {},
+     "status": "active",
+     "effects": []
+    },
+    {
+     "event": {
+      "type": "AGAIN"
+     },
+     "value": "b",
+     "context": {},
+     "status": "active",
+     "effects": []
+    },
+    {
+     "event": {
+      "type": "NEXT"
+     },
+     "value": "b",
+     "context": {},
+     "status": "active",
+     "effects": []
+    }
+   ]
+  }
+ ]
+}

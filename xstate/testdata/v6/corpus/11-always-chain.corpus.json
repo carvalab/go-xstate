@@ -1,0 +1,38 @@
+{
+ "xstateVersion": "6.0.0-beta.6",
+ "machine": {
+  "id": "ac",
+  "initial": "one",
+  "states": {
+   "one": {
+    "always": [
+     {
+      "target": "two"
+     }
+    ]
+   },
+   "two": {
+    "always": [
+     {
+      "target": "three"
+     }
+    ]
+   },
+   "three": {}
+  }
+ },
+ "sequences": [
+  {
+   "events": [],
+   "trace": [
+    {
+     "event": null,
+     "value": "three",
+     "context": {},
+     "status": "active",
+     "effects": []
+    }
+   ]
+  }
+ ]
+}

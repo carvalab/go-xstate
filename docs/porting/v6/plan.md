@@ -22,6 +22,7 @@ Status: rungs 1 to 3 of the ladder are in. Go 1.27 is the floor in both modules,
 | async settlement contract and effect descriptors | 6 tests, plus `terminate` and `emit` traces |
 | invoked logic and delayed transitions (`invoke`, `after`), a clock | 6 tests: timer fires on the clock, exit cancels it, done and error events, JSON forms |
 | the ledger check | `TestLedgerAccountsForEveryUpstreamTest` fails on a missing row, a stale Go path, or a wrong total |
+| conformance corpus | 15 machines, 95 event sequences, every step compared with the CLI by `TestCorpusConformance` |
 | child actors: invoke a machine, `SendTo`, stop on exit, output to the parent | 4 tests |
 | deep history and choice states | 2 tests |
 | persistence refuses a snapshot with running children | 1 test, with the reason in the error |
@@ -710,6 +711,26 @@ recorded list. Today it reports 3 fixtures matching, 5 differing for a recorded 
 
 A `migrate` for Go (v5 calls to v6 calls, through `go/ast`) is a product decision, not a
 port task. It pays off only when v6 is stable and users have v5 code to move.
+
+### The conformance corpus
+
+Hand-translating 178 upstream test files is the long pole, so the broad check is a
+corpus instead: definitions in `xstate/testdata/v6/corpus`, traces recorded by
+`scripts/v6-corpus-record.sh` for every single event, up to twelve pairs, one longer
+walk, and the initial state alone. `TestCorpusConformance` replays them and compares
+value, context, status and effects at every step: 15 machines, 95 sequences.
+
+What the corpus covers today: compound and self transitions, internal actions,
+parallel regions with a cross-region target, shallow and deep history, done events
+through `xstate.done.state`, multiple targets, an always chain, a raise chain, emit
+effects, three-level nesting, a top-level final state, and an atomic machine.
+
+Where it stops: a data-only definition cannot carry a guard, an action function, a
+choice function or an invoked source, so those paths are covered by Go tests rather
+than by traces. That gap is v6's own: it refuses the same definitions.
+
+Adding a machine to the corpus is the cheap way to widen coverage, and a pin move
+re-records every file through `scripts/v6-pin.sh --record`.
 
 ## 9. Risks
 

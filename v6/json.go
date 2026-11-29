@@ -70,6 +70,11 @@ func (p parser) parseConfig(m map[string]any, path string) (Config, error) {
 	if c.Type != "" && c.Type != "parallel" && c.Type != "final" && c.Type != "history" && c.Type != "choice" {
 		return c, fmt.Errorf("v6: %s: state type %q is not supported yet", at(path), c.Type)
 	}
+	if c.Type == "choice" {
+		// v6 attaches a choice function, and a function has no data-only JSON form,
+		// so a JSON definition cannot express one. Say so instead of guessing.
+		return c, fmt.Errorf("v6: %s: a choice state needs a function, which a data-only definition cannot carry", at(path))
+	}
 	c.Context = m["context"]
 	if c.Context == nil {
 		// v6 reports context {} for a machine with no context; keep that shape.

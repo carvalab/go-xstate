@@ -1,0 +1,13 @@
+{
+  "id": "at",
+  "states": {
+    "only": {
+      "on": {
+        "PING": {
+          "actions": []
+        }
+      }
+    }
+  },
+  "initial": "only"
+}

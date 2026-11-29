@@ -1,0 +1,136 @@
+{
+ "xstateVersion": "6.0.0-beta.6",
+ "machine": {
+  "id": "em",
+  "initial": "idle",
+  "states": {
+   "idle": {
+    "on": {
+     "GO": {
+      "actions": [
+       {
+        "type": "@xstate.emit",
+        "event": {
+         "type": "PING",
+         "n": 1
+        }
+       }
+      ]
+     }
+    }
+   }
+  }
+ },
+ "sequences": [
+  {
+   "events": [],
+   "trace": [
+    {
+     "event": null,
+     "value": "idle",
+     "context": {},
+     "status": "active",
+     "effects": []
+    }
+   ]
+  },
+  {
+   "events": [
+    {
+     "type": "GO"
+    }
+   ],
+   "trace": [
+    {
+     "event": null,
+     "value": "idle",
+     "context": {},
+     "status": "active",
+     "effects": []
+    },
+    {
+     "event": {
+      "type": "GO"
+     },
+     "value": "idle",
+     "context": {},
+     "status": "active",
+     "effects": [
+      {
+       "type": "PING",
+       "kind": "emit",
+       "params": {
+        "n": 1
+       },
+       "event": {
+        "type": "PING",
+        "n": 1
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "events": [
+    {
+     "type": "GO"
+    },
+    {
+     "type": "GO"
+    }
+   ],
+   "trace": [
+    {
+     "event": null,
+     "value": "idle",
+     "context": {},
+     "status": "active",
+     "effects": []
+    },
+    {
+     "event": {
+      "type": "GO"
+     },
+     "value": "idle",
+     "context": {},
+     "status": "active",
+     "effects": [
+      {
+       "type": "PING",
+       "kind": "emit",
+       "params": {
+        "n": 1
+       },
+       "event": {
+        "type": "PING",
+        "n": 1
+       }
+      }
+     ]
+    },
+    {
+     "event": {
+      "type": "GO"
+     },
+     "value": "idle",
+     "context": {},
+     "status": "active",
+     "effects": [
+      {
+       "type": "PING",
+       "kind": "emit",
+       "params": {
+        "n": 1
+       },
+       "event": {
+        "type": "PING",
+        "n": 1
+       }
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

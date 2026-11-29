@@ -1,0 +1,125 @@
+{
+ "xstateVersion": "6.0.0-beta.6",
+ "machine": {
+  "id": "mt",
+  "type": "parallel",
+  "states": {
+   "a": {
+    "initial": "a1",
+    "states": {
+     "a1": {},
+     "a2": {}
+    }
+   },
+   "b": {
+    "initial": "b1",
+    "states": {
+     "b1": {},
+     "b2": {}
+    }
+   }
+  },
+  "on": {
+   "JUMP": {
+    "target": [
+     "#mt.a.a2",
+     "#mt.b.b2"
+    ]
+   }
+  }
+ },
+ "sequences": [
+  {
+   "events": [],
+   "trace": [
+    {
+     "event": null,
+     "value": {
+      "a": "a1",
+      "b": "b1"
+     },
+     "context": {},
+     "status": "active",
+     "effects": []
+    }
+   ]
+  },
+  {
+   "events": [
+    {
+     "type": "JUMP"
+    }
+   ],
+   "trace": [
+    {
+     "event": null,
+     "value": {
+      "a": "a1",
+      "b": "b1"
+     },
+     "context": {},
+     "status": "active",
+     "effects": []
+    },
+    {
+     "event": {
+      "type": "JUMP"
+     },
+     "value": {
+      "a": "a2",
+      "b": "b2"
+     },
+     "context": {},
+     "status": "active",
+     "effects": []
+    }
+   ]
+  },
+  {
+   "events": [
+    {
+     "type": "JUMP"
+    },
+    {
+     "type": "JUMP"
+    }
+   ],
+   "trace": [
+    {
+     "event": null,
+     "value": {
+      "a": "a1",
+      "b": "b1"
+     },
+     "context": {},
+     "status": "active",
+     "effects": []
+    },
+    {
+     "event": {
+      "type": "JUMP"
+     },
+     "value": {
+      "a": "a2",
+      "b": "b2"
+     },
+     "context": {},
+     "status": "active",
+     "effects": []
+    },
+    {
+     "event": {
+      "type": "JUMP"
+     },
+     "value": {
+      "a": "a2",
+      "b": "b2"
+     },
+     "context": {},
+     "status": "active",
+     "effects": []
+    }
+   ]
+  }
+ ]
+}

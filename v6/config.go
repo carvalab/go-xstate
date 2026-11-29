@@ -93,6 +93,9 @@ type Config struct {
 	// After lists delayed transitions; Invoke lists logic started on entry.
 	After  []AfterConfig
 	Invoke []InvokeConfig
+	// Choice is the function a state with Type "choice" uses to pick a target. It
+	// returns a state id, or "" to stay.
+	Choice func(s *Snapshot) string
 	Entry  []Action
 	Exit   []Action
 	Output any
@@ -118,6 +121,9 @@ type StateConfig struct {
 	// After lists delayed transitions; Invoke lists logic started on entry.
 	After  []AfterConfig
 	Invoke []InvokeConfig
+	// Choice is the function a state with Type "choice" uses to pick a target. It
+	// returns a state id, or "" to stay.
+	Choice func(s *Snapshot) string
 	Entry  []Action
 	Exit   []Action
 	Output any

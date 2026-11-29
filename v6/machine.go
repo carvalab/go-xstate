@@ -33,6 +33,7 @@ type StateNode struct {
 	target   string // default target of a history state
 	after    []AfterConfig
 	invokes  []InvokeConfig
+	choice   func(s *Snapshot) string
 	entry    []Action
 	exit     []Action
 	output   any
@@ -104,6 +105,7 @@ func (m *Machine) build(parent *StateNode, states []StateConfig) {
 			target:   sc.Target,
 			after:    sc.After,
 			invokes:  sc.Invoke,
+			choice:   sc.Choice,
 			entry:    sc.Entry,
 			exit:     sc.Exit,
 			output:   sc.Output,
@@ -141,6 +143,14 @@ func (m *Machine) check(n *StateNode) {
 	}
 	if n.typ == "final" && (len(n.children) > 0 || len(n.on) > 0) {
 		panic("v6: final state " + pathOf(n) + " cannot declare children or transitions")
+	}
+	if n.typ == "choice" {
+		if n.choice == nil {
+			panic("xstate: choice state " + pathOf(n) + " needs a Choice function")
+		}
+		if len(n.on) > 0 || len(n.after) > 0 || len(n.invokes) > 0 || len(n.entry) > 0 || len(n.exit) > 0 {
+			panic("xstate: choice state " + pathOf(n) + " cannot declare on, after, invoke, entry or exit")
+		}
 	}
 	if n.typ == "history" {
 		if len(n.children) > 0 || len(n.on) > 0 {

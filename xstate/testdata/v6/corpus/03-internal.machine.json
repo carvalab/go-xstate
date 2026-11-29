@@ -1,0 +1,25 @@
+{
+  "id": "i",
+  "initial": "a",
+  "context": {
+    "n": 0
+  },
+  "states": {
+    "a": {
+      "on": {
+        "PING": {
+          "actions": [
+            {
+              "type": "@xstate.log",
+              "expr": "ping"
+            }
+          ]
+        },
+        "GO": {
+          "target": "b"
+        }
+      }
+    },
+    "b": {}
+  }
+}

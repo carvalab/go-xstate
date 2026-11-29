@@ -1,0 +1,19 @@
+{
+  "id": "ft",
+  "initial": "a",
+  "states": {
+    "a": {
+      "on": {
+        "GO": {
+          "target": "b"
+        }
+      }
+    },
+    "b": {
+      "type": "final",
+      "output": {
+        "result": 42
+      }
+    }
+  }
+}

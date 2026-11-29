@@ -1,0 +1,31 @@
+{
+  "id": "rc",
+  "initial": "idle",
+  "states": {
+    "idle": {
+      "on": {
+        "START": {
+          "actions": [
+            {
+              "type": "@xstate.raise",
+              "event": {
+                "type": "NEXT"
+              }
+            }
+          ]
+        },
+        "NEXT": {
+          "target": "next"
+        }
+      }
+    },
+    "next": {
+      "on": {
+        "NEXT": {
+          "target": "done"
+        }
+      }
+    },
+    "done": {}
+  }
+}

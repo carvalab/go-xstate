@@ -1,0 +1,17 @@
+{
+  "id": "s",
+  "initial": "a",
+  "states": {
+    "a": {
+      "on": {
+        "AGAIN": {
+          "target": "a"
+        },
+        "NEXT": {
+          "target": "b"
+        }
+      }
+    },
+    "b": {}
+  }
+}
