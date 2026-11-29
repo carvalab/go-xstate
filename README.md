@@ -20,7 +20,7 @@ Compatibility and Go-specific behavior are described [below](#compatibility-and-
 
 ## Install
 
-Requires **Go 1.26 or later**. From a Go module:
+Requires **Go 1.27 or later**. From a Go module:
 
 ```sh
 go get github.com/nguyenvanduocit/go-xstate/xstate@latest

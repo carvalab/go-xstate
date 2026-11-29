@@ -1,6 +1,6 @@
 module github.com/nguyenvanduocit/go-xstate
 
-go 1.26
+go 1.27
 
 require (
 	github.com/dop251/goja v0.0.0-20261004200024-481fdb442bb4

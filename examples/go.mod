@@ -1,6 +1,6 @@
 module github.com/nguyenvanduocit/go-xstate/examples
 
-go 1.26
+go 1.27
 
 require (
 	github.com/corentings/chess/v2 v2.6.0
