@@ -103,6 +103,50 @@ simplification.
 Where the compatibility bits live: `v6/verify_test.go` and `v6/cmd/xstate6-verify`,
 both inside the v6 module, because both need the v5 engine.
 
+### Releasing
+
+Two modules, two tag shapes. A module in a subdirectory needs the directory as a tag
+prefix: "each tag name must be prefixed with the module subdirectory, followed by a
+slash" (Go modules reference). A version must also match the path's major suffix.
+
+| Module | Tag | Example |
+| --- | --- | --- |
+| root (v5) | `<version>`, v0 or v1 only | `v0.4.0`, `v1.0.0` |
+| `v6/` | `v6/<version>`, v6 or later | `v6/v6.0.0-beta.1` |
+
+```bash
+git tag v6/v6.0.0-beta.1 && git push origin v6/v6.0.0-beta.1
+go get github.com/nguyenvanduocit/go-xstate/v6@v6.0.0-beta.1
+```
+
+The three ways this fails, and what `go get` says:
+
+- root tagged `v5.0.0`: `version "v5.0.0" invalid: should be v0 or v1, not v5`
+  (reproduced with `go list` on a scratch module)
+- `v6` tagged without the prefix, such as `v6.0.0-beta.1`: the version is not found
+- `v6` tagged `v6/v1.0.0`: the version does not match the major suffix
+
+A `go.work` at the repository root covers the three modules (`.`, `./v6`,
+`./examples`). It is committed, with `go.work.sum`, and it is what lets one command
+from the root reach every module:
+
+```
+go test ./... ./v6/... ./examples/...     # works with the workspace
+go test ./v6/...                          # without it: "directory prefix v6 does
+                                          # not contain main module or its selected
+                                          # dependencies"
+```
+
+What it does not change: `./...` still means the root module only, so no existing
+command changes meaning. Checked with `go list ./...` in a two-module workspace.
+`GOFLAGS=-mod=readonly`, which CI sets, is accepted in workspace mode (checked with
+`go build` and `go vet`).
+
+Each module keeps its own `replace ../` line, so a module still builds and tests on
+its own when the workspace file is absent. That redundancy is deliberate: the
+workspace is a convenience for working in the repository, not a requirement for
+consuming a module.
+
 ## 2. The 30 sections of the migration guide, classified
 
 A port is not a translation of prose. Each section is one of: RUNTIME (Go must

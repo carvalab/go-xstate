@@ -46,6 +46,7 @@ jobs:
         with:
           go-version-file: ${{ matrix.directory }}/go.mod
           cache-dependency-path: |
+            go.work.sum
             go.sum
             ${{ matrix.directory }}/go.sum
 

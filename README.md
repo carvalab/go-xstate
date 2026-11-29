@@ -99,6 +99,9 @@ The v5 packages belong to the root Go module. The v6 port is a module of its own
 | [`graph`](graph) | `github.com/nguyenvanduocit/go-xstate/graph` | State traversal, paths, and test models |
 | [`scxml`](scxml) | `github.com/nguyenvanduocit/go-xstate/scxml` | SCXML conversion and ECMAScript datamodel execution |
 
+A `go.work` at the repository root covers the root module, `v6`, and `examples`, so
+`go test ./... ./v6/... ./examples/...` runs everything from a fresh clone.
+
 ## Examples
 
 The [`examples/`](examples) directory is a separate Go module. Its local

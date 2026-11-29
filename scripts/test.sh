@@ -2,10 +2,9 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-for module in . v6 examples; do
-  (
-    cd "$module"
-    go vet ./...
-    go test -race -count=1 ./...
-  )
-done
+# One workspace, three modules: the root (v5), v6, and examples. A pattern that
+# crosses a module boundary needs the workspace, so this is one command instead
+# of a loop.
+packages=(./... ./v6/... ./examples/...)
+go vet "${packages[@]}"
+go test -race -count=1 "${packages[@]}"
