@@ -3,6 +3,7 @@ package xstate
 import (
 	"fmt"
 	"sort"
+	"time"
 )
 
 // Sources holds the host code a JSON machine refers to by name: guards in a
@@ -14,6 +15,9 @@ import (
 type Sources struct {
 	Guards  map[string]Guard
 	Actions map[string][]Action
+	Actors  map[string]Logic
+	// Clock decides when delayed transitions fire. Nil means the wall clock.
+	Clock Clock
 }
 
 // MachineFromJSON builds a machine from the authoring JSON that XState 6 emits
@@ -39,6 +43,10 @@ func machineFromJSON(config map[string]any, sources Sources) (*Machine, error) {
 	if err != nil {
 		return nil, err
 	}
+	// The host code a definition refers to by name lives on the root config, where
+	// CreateMachine reads it.
+	c.Sources = p.sources
+	c.Clock = p.sources.Clock
 	return CreateMachine(c), nil
 }
 
@@ -84,6 +92,17 @@ func (p parser) parseConfig(m map[string]any, path string) (Config, error) {
 	}
 	c.Always = always
 
+	after, err := p.parseAfter(m["after"], path)
+	if err != nil {
+		return c, err
+	}
+	c.After = after
+	invoke, err := p.parseInvoke(m["invoke"], path)
+	if err != nil {
+		return c, err
+	}
+	c.Invoke = invoke
+
 	states, err := p.parseStates(m["states"], path)
 	if err != nil {
 		return c, err
@@ -123,6 +142,8 @@ func (p parser) parseStates(raw any, path string) ([]StateConfig, error) {
 			States:  child.States,
 			On:      child.On,
 			Always:  child.Always,
+			After:   child.After,
+			Invoke:  child.Invoke,
 			History: child.History,
 			Target:  child.Target,
 			Output:  child.Output,
@@ -320,6 +341,107 @@ func (p parser) parseActions(raw any, path string) ([]Action, error) {
 		}
 	}
 	return out, nil
+}
+
+// parseAfter reads delayed transitions, keyed by a Go duration such as "100ms" or
+// "1.5s". ISO 8601 durations are not accepted yet.
+func (p parser) parseAfter(raw any, path string) ([]AfterConfig, error) {
+	if raw == nil {
+		return nil, nil
+	}
+	entries, ok := raw.(map[string]any)
+	if !ok {
+		return nil, fmt.Errorf("xstate: %s: after must be an object", at(path))
+	}
+	keys := make([]string, 0, len(entries))
+	for key := range entries {
+		keys = append(keys, key)
+	}
+	sort.Strings(keys)
+	out := make([]AfterConfig, 0, len(keys))
+	for _, key := range keys {
+		delay, err := time.ParseDuration(key)
+		if err != nil {
+			return nil, fmt.Errorf("xstate: %s: after key %q is not a duration: %w", at(path), key, err)
+		}
+		m, ok := entries[key].(map[string]any)
+		if !ok {
+			return nil, fmt.Errorf("xstate: %s: after[%q] must be an object", at(path), key)
+		}
+		t, err := p.parseTransition("", m, join(path, "after."+key))
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, AfterConfig{Delay: delay, Target: t.Target, Targets: t.Targets, Actions: t.Actions})
+	}
+	return out, nil
+}
+
+// parseInvoke reads the invoked logic of a state. The result becomes the
+// xstate.done.actor.<id> event, the failure xstate.error.actor.<id>.
+func (p parser) parseInvoke(raw any, path string) ([]InvokeConfig, error) {
+	if raw == nil {
+		return nil, nil
+	}
+	items, ok := raw.([]any)
+	if !ok {
+		items = []any{raw}
+	}
+	out := make([]InvokeConfig, 0, len(items))
+	for i, item := range items {
+		m, ok := item.(map[string]any)
+		if !ok {
+			return nil, fmt.Errorf("xstate: %s/invoke/%d must be an object", at(path), i)
+		}
+		invoke := InvokeConfig{Src: stringField(m, "src"), Input: m["input"], ID: stringField(m, "id")}
+		if invoke.ID == "" {
+			invoke.ID = fmt.Sprintf("%s:%d", at(path), i)
+		}
+		if invoke.Src == "" {
+			return nil, fmt.Errorf("xstate: %s/invoke/%d needs a src", at(path), i)
+		}
+		done, err := p.parseTransitionList(m["onDone"], join(path, "invoke.onDone"))
+		if err != nil {
+			return nil, err
+		}
+		invoke.OnDone = done
+		failed, err := p.parseTransitionList(m["onError"], join(path, "invoke.onError"))
+		if err != nil {
+			return nil, err
+		}
+		invoke.OnError = failed
+		out = append(out, invoke)
+	}
+	return out, nil
+}
+
+// parseTransitionList reads a single transition object or a list of them.
+func (p parser) parseTransitionList(raw any, path string) (Transitions, error) {
+	if raw == nil {
+		return nil, nil
+	}
+	items, ok := raw.([]any)
+	if !ok {
+		items = []any{raw}
+	}
+	out := make(Transitions, 0, len(items))
+	for _, item := range items {
+		m, ok := item.(map[string]any)
+		if !ok {
+			return nil, fmt.Errorf("xstate: %s must be an object", at(path))
+		}
+		t, err := p.parseTransition("", m, path)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, t)
+	}
+	return out, nil
+}
+
+func stringField(m map[string]any, key string) string {
+	v, _ := m[key].(string)
+	return v
 }
 
 func at(path string) string {

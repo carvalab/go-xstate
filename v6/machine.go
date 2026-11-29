@@ -14,6 +14,8 @@ type Machine struct {
 	context any
 	root    *StateNode
 	byID    map[string]*StateNode
+	clock   Clock
+	sources Sources
 }
 
 // StateNode is one state. The root state has an empty key.
@@ -29,6 +31,8 @@ type StateNode struct {
 	always   Transitions
 	history  string // "shallow", "deep", or ""
 	target   string // default target of a history state
+	after    []AfterConfig
+	invokes  []InvokeConfig
 	entry    []Action
 	exit     []Action
 	output   any
@@ -40,7 +44,14 @@ type StateNode struct {
 // run, with the state path in the message. Use MachineFromJSON for a data-only
 // definition, which returns an error instead.
 func CreateMachine(c Config) *Machine {
-	m := &Machine{id: c.ID, typ: c.Type, initial: c.Initial, context: c.Context, byID: map[string]*StateNode{}}
+	clock := c.Clock
+	if clock == nil {
+		clock = c.Sources.Clock
+	}
+	if clock == nil {
+		clock = RealClock{}
+	}
+	m := &Machine{id: c.ID, typ: c.Type, initial: c.Initial, context: c.Context, byID: map[string]*StateNode{}, clock: clock, sources: c.Sources}
 	m.root = &StateNode{
 		key:      "",
 		id:       c.ID,
@@ -91,6 +102,8 @@ func (m *Machine) build(parent *StateNode, states []StateConfig) {
 			always:   nonEmptyTransitions(sc.Always),
 			history:  sc.History,
 			target:   sc.Target,
+			after:    sc.After,
+			invokes:  sc.Invoke,
 			entry:    sc.Entry,
 			exit:     sc.Exit,
 			output:   sc.Output,
@@ -100,6 +113,17 @@ func (m *Machine) build(parent *StateNode, states []StateConfig) {
 		m.register(n)
 		m.build(n, sc.States)
 	}
+}
+
+// retag gives every transition the event that triggers it, so a config can list
+// transitions without repeating the event name.
+func retag(ts Transitions, event string) Transitions {
+	out := make(Transitions, 0, len(ts))
+	for _, t := range ts {
+		t.Event = event
+		out = append(out, t)
+	}
+	return out
 }
 
 // nonEmptyTransitions returns ts, or nil when it is empty, so a lookup can test
@@ -131,6 +155,27 @@ func (m *Machine) check(n *StateNode) {
 	}
 	if h := n.childMap["hist"]; h != nil && h.typ == "history" {
 		n.historyChild = h
+	}
+	// A delayed transition and an invoked result are ordinary events, registered on
+	// the node before the machine runs so selection needs no special case.
+	for _, after := range n.after {
+		name := afterEvent(n.id, after.Delay)
+		if _, clash := n.on[name]; clash {
+			panic("xstate: delayed transition on " + pathOf(n) + " collides with an event named " + name)
+		}
+		t := Transition{Event: name, Target: after.Target, Targets: after.Targets, Actions: after.Actions}
+		n.on[name] = Transitions{t}
+	}
+	for _, invoke := range n.invokes {
+		if invoke.ID == "" {
+			panic("xstate: invoke on " + pathOf(n) + " needs an id")
+		}
+		if len(invoke.OnDone) > 0 {
+			n.on[doneEvent(invoke.ID)] = retag(invoke.OnDone, doneEvent(invoke.ID))
+		}
+		if len(invoke.OnError) > 0 {
+			n.on[errorEvent(invoke.ID)] = retag(invoke.OnError, errorEvent(invoke.ID))
+		}
 	}
 	if n.typ == "parallel" && n.initial != "" {
 		panic("v6: parallel state " + pathOf(n) + " cannot declare initial")

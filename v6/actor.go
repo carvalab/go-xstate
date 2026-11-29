@@ -1,6 +1,7 @@
 package xstate
 
 import (
+	"context"
 	"fmt"
 	"sync"
 )
@@ -24,6 +25,9 @@ type Actor struct {
 	// effectsStartedFor is the snapshot whose effects already started, so each
 	// effect starts once while the snapshot keeps its descriptors for a trace.
 	effectsStartedFor *Snapshot
+	// cancels holds the cancels of the effects owned by a state, so leaving that
+	// state stops them.
+	cancels map[string][]context.CancelFunc
 }
 
 // CreateActor runs the initial transition and returns the actor in its first
@@ -36,10 +40,11 @@ func CreateActor(m *Machine) *Actor {
 	for _, atom := range s.config {
 		for _, n := range chainUnder(atom, m.root) {
 			runActions(n.entry, s, nil)
+			m.startEntries(s, n, nil)
 		}
 	}
 	s = m.run(s, nil)
-	return &Actor{machine: m, snapshot: s, wake: make(chan struct{}, 1)}
+	return &Actor{machine: m, snapshot: s, wake: make(chan struct{}, 1), cancels: map[string][]context.CancelFunc{}}
 }
 
 // Start runs the entry actions of the initial configuration and marks the actor

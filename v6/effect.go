@@ -33,6 +33,8 @@ type Effect struct {
 	// Params is the emitted event without its type, which is what v6 puts in a
 	// descriptor's params.
 	Params map[string]any
+	// Owner is the state whose lifetime bounds the effect: leaving it cancels.
+	Owner string
 	// Run starts the work and returns the event that completes it. It must not
 	// touch the actor. Nil means the effect is data only.
 	Run func(ctx context.Context) (Event, error)
@@ -108,6 +110,31 @@ func AsyncError(err error) Event {
 // ErrSettled is returned by WaitFor when the context ends first.
 var ErrSettled = errors.New("xstate: the actor did not settle in time")
 
+// cancelInactiveOwners cancels the effects whose owning state is no longer active,
+// which is how leaving a state stops its timers and its invoked work.
+func (a *Actor) cancelInactiveOwners() {
+	if len(a.cancels) == 0 {
+		return
+	}
+	active := map[string]bool{}
+	for _, atom := range a.snapshot.config {
+		for n := atom; n != nil; n = n.parent {
+			active[n.id] = true
+		}
+	}
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	for owner, cancels := range a.cancels {
+		if active[owner] {
+			continue
+		}
+		for _, cancel := range cancels {
+			cancel()
+		}
+		delete(a.cancels, owner)
+	}
+}
+
 // startEffects starts every effect the snapshot carries and clears the list, so
 // each effect starts once.
 func (a *Actor) startEffects() {
@@ -126,19 +153,33 @@ func (a *Actor) startEffects() {
 		}
 		a.outstanding++
 		a.mu.Unlock()
-		go func(e Effect) {
-			event, err := e.Run(context.Background())
+		ctx, cancel := context.WithCancel(context.Background())
+		if effect.Owner != "" {
+			a.mu.Lock()
+			a.cancels[effect.Owner] = append(a.cancels[effect.Owner], cancel)
+			a.mu.Unlock()
+		}
+		go func(e Effect, ctx context.Context, cancel context.CancelFunc) {
+			defer cancel()
+			event, err := e.Run(ctx)
+			a.mu.Lock()
+			a.outstanding--
+			if ctx.Err() != nil {
+				// The owning state was left: drop the result, it belongs to a state
+				// the machine is no longer in.
+				a.mu.Unlock()
+				a.signal()
+				return
+			}
 			if err != nil {
 				event = AsyncError(err)
 			}
-			a.mu.Lock()
 			if !a.stopped && event != nil {
 				a.pending = append(a.pending, event)
 			}
-			a.outstanding--
 			a.mu.Unlock()
 			a.signal()
-		}(effect)
+		}(effect, ctx, cancel)
 	}
 }
 
@@ -162,12 +203,14 @@ func (a *Actor) deliverPending() bool {
 	}
 }
 
-// commit stores the next snapshot and notifies subscribers when it changed.
+// commit stores the next snapshot, cancels the effects owned by states that are no
+// longer active, and notifies subscribers when the snapshot changed.
 func (a *Actor) commit(next *Snapshot) bool {
 	if next == a.snapshot {
 		return false
 	}
 	a.snapshot = next
+	a.cancelInactiveOwners()
 	for _, fn := range a.subs {
 		fn(next)
 	}

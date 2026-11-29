@@ -15,6 +15,8 @@
 // because its microtask runs after the current call returns.
 package xstate
 
+import "time"
+
 // Event is a dynamic event, mirroring `{ type: 'FOO', ...payload }` in JS.
 type Event map[string]any
 
@@ -88,9 +90,16 @@ type Config struct {
 	// it enters when no history was recorded.
 	History string
 	Target  string
-	Entry   []Action
-	Exit    []Action
-	Output  any
+	// After lists delayed transitions; Invoke lists logic started on entry.
+	After  []AfterConfig
+	Invoke []InvokeConfig
+	Entry  []Action
+	Exit   []Action
+	Output any
+	// Clock decides when delayed transitions fire. Nil means the wall clock.
+	Clock Clock
+	// Sources holds the host code a JSON machine refers to by name.
+	Sources Sources
 }
 
 // StateConfig describes one child state.
@@ -106,9 +115,16 @@ type StateConfig struct {
 	// entered when no history was recorded, as v6 requires.
 	History string
 	Target  string
-	Entry   []Action
-	Exit    []Action
-	Output  any
+	// After lists delayed transitions; Invoke lists logic started on entry.
+	After  []AfterConfig
+	Invoke []InvokeConfig
+	Entry  []Action
+	Exit   []Action
+	Output any
+	// Clock decides when delayed transitions fire. Nil means the wall clock.
+	Clock Clock
+	// Sources holds the host code a JSON machine refers to by name.
+	Sources Sources
 }
 
 // TransitionFor adds one event to a transition list, so a config reads as a list
@@ -166,6 +182,16 @@ func Log(message func(s *Snapshot, event Event) string) Action {
 
 // Custom runs a host function registered on Sources.
 func Custom(fn func(s *Snapshot, event Event)) Action { return fn }
+
+// After adds a delayed transition to a state config.
+func After(delay time.Duration, target string, actions ...Action) AfterConfig {
+	return AfterConfig{Delay: delay, Target: target, Actions: actions}
+}
+
+// InvokeOn starts logic named in Sources.Actors when the state is entered.
+func InvokeOn(id, src string, onDone ...Transition) InvokeConfig {
+	return InvokeConfig{ID: id, Src: src, OnDone: onDone}
+}
 
 // Patch merges a fixed set of values into a map context.
 func Patch(values map[string]any) Action {

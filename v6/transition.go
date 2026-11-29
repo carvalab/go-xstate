@@ -181,6 +181,7 @@ func (m *Machine) applyOne(s *Snapshot, sel selection, event Event) {
 			}
 			for _, n := range chainUnder(atom, domain) {
 				runActions(n.entry, s, event)
+				m.startEntries(s, n, event)
 				m.raiseDone(s, n)
 			}
 		}
