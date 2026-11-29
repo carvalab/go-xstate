@@ -61,6 +61,10 @@ func (p parser) parseConfig(m map[string]any, path string) (Config, error) {
 		return c, fmt.Errorf("xstate6: %s: state type %q is not supported yet", at(path), c.Type)
 	}
 	c.Context = m["context"]
+	if c.Context == nil {
+		// v6 reports context {} for a machine with no context; keep that shape.
+		c.Context = map[string]any{}
+	}
 	c.Output = m["output"]
 
 	if c.Type == "history" {

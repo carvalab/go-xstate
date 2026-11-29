@@ -37,6 +37,18 @@ type step struct {
 	Status  string
 }
 
+// TestFixtureVersion keeps the recorded oracle and the ported pin in step. A
+// moved pin without re-recorded traces fails here first.
+func TestFixtureVersion(t *testing.T) {
+	dir := filepath.Join("..", "xstate", "testdata", "v6")
+	for _, name := range []string{"toggle", "parallel", "counter", "raise", "always", "done-event", "history", "multi-target"} {
+		_, version := readOracle(t, dir, name)
+		if version != xs6.XStateVersion {
+			t.Fatalf("%s.trace.json is from xstate %s, but this package ports %s", name, version, xs6.XStateVersion)
+		}
+	}
+}
+
 func TestOracleTraces(t *testing.T) {
 	dir := filepath.Join("..", "xstate", "testdata", "v6")
 	for _, name := range []string{

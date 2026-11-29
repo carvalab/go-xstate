@@ -3,3 +3,6 @@ node_modules/
 .env
 .env.*
 !.env.example
+
+# local build output
+/xstate6-verify

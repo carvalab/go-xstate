@@ -15,6 +15,10 @@ Status: rungs 1 to 3 of the ladder are in. Go 1.27 is the floor in both modules,
 | named guards from `Sources`, custom named actions | guard test |
 | `Select` (1.27 generic method), single-use actors | select and lifecycle tests |
 | persistence round trip | persist test |
+| path exploration and SUT comparison (`§xstate/test` `testPaths`) | `Explore`, `CheckPaths`, 3 tests |
+| property test with shrinking (`§xstate/test` `propertyTest`) | `Property`, 1 test |
+| differential verify (codemod `baseline`/`verify`) | `TestDifferentialVerify`, 3 matched, 5 explained |
+| pin marker and move tooling | `xstate6/version.go`, `scripts/v6-pin.sh` |
 
 Not written, and what carries each one:
 
@@ -370,9 +374,9 @@ Each PR is small, green, and reviewable alone. Sizes are changed lines.
 | 8 | `feat(xstate6): persisted snapshot format and versions` | §20 suites translated | 300 |
 | 9 | `feat(xstate6): select, trigger, generic methods` | §6, §22 suites translated | 200 |
 | 10 | `feat(xstate6): durable timers, hot swap, route states` | §14, §19, §23, §25 suites translated | 400 |
-| 11 | `feat(xstate6): path-based conformance runner` (`@xstate/test` `testPaths`) | every graph path runs against a SUT adapter | 300 |
-| 12 | `feat(xstate6): property test with shrinking` | a failing sequence shrinks to a minimal one | 250 |
-| 13 | `feat(xstate6): differential verify as a command` | the check now in `verify_test.go`, usable on any machine file | 150 |
+| 11 | `feat(xstate6): path-based conformance runner` | **in**: `Explore`, `CheckPaths` | done |
+| 12 | `feat(xstate6): property test with shrinking` | **in**: `Property`, shrinks to a minimal sequence | done |
+| 13 | `feat(xstate6): differential verify as a command` | **in**: `cmd/xstate6-verify`, exit 0 match / 2 differ / 3 cannot load | done |
 
 Two rules for the ladder: no PR touches `xstate/`, and no PR raises the
 compatibility claim without a ledger row.
@@ -466,6 +470,30 @@ port task. It pays off only when v6 is stable and users have v5 code to move.
 3. PR 2, then 4, the slice machines promoted into `xstate6`.
 4. Then the ladder in order. Stop and ask at PR 7: that is where the new JSON surface
    decides how much of the persistence work arrives with it.
+
+## 12. Moving the pin
+
+Three things carry the pin: `xstate6/version.go` (the version and the commit), the
+fixtures under `xstate/testdata/v6` (the traces that tag produced), and
+`docs/porting/v6/ledger.tsv` (that tag's test counts). `TestFixtureVersion` fails
+when the fixtures and `version.go` disagree, so a half-move cannot land.
+
+```
+scripts/v6-pin.sh xstate@6.0.0-beta.7
+    engine and test diff against the current pin, the changed sources, and whether
+    the migration guide's sections still match the 30-row classification
+
+scripts/v6-pin.sh xstate@6.0.0-beta.7 --record
+    also re-records every trace with the new CLI and rewrites the ledger, keeping
+    the manual progress columns
+
+scripts/v6-verify-all.sh
+    both engines over every fixture: identical, differing, not loadable by v5
+```
+
+A move is then: set the two constants, `go test ./xstate6`, and read the guide
+sections the diff names. The ladder in section 7 does not change order; only the
+list of what the new tag adds does.
 
 ## Appendix: commands behind the numbers
 
