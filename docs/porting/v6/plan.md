@@ -547,10 +547,23 @@ index counts a node's transitions in declaration order. The test sorts siblings 
 drops `transitionId`, and says so. Fixing it properly needs an ordered JSON parser
 for `states` and `on`, which is a separate change.
 
-What the page shows and does not: Mermaid has no parallel composition, so a parallel
-machine appears with one initial arrow per region and no nesting. Compound states with
-no edge of their own are not declared, so they do not appear as stray boxes. DOT keeps
-the regions, which is why both renderers exist.
+What the page shows, checked against the official Stately inspector for the same
+definitions:
+
+- **Parallel states are nested.** An earlier version of this section said Mermaid has
+  no parallel composition. That was wrong: `stateDiagram-v2` supports composite states
+  and concurrency with `--`. The first renderer flattened the machine, which was our
+  defect, not a limit. It now emits the root and every compound state as a block,
+  separates parallel regions with `--`, and draws each region's entry arrow. Mermaid
+  rejects an edge from a block to its own descendant, so all edges are declared at the
+  top level.
+- **A transition carrying actions has no edge**, and that is the CLI's static analysis,
+  not ours: `counter` and `emit` record `edges: []` with `transitionTargetsComplete:
+  false` and a `dynamic-target` diagnostic. The official Stately inspector, which runs
+  the machine instead of analysing it, draws that transition: for `counter` it shows an
+  `INC` box holding `@xstate.assign` with an arrow into `on`. So the picture is honest
+  about what static analysis cannot know, and it is more conservative than the machine.
+  Reporting that difference upstream is a separate task.
 
 Deferred, with the reason recorded: the relay. `@statelyai/sdk` speaks an internal
 protocol over `wss://sky.stately.ai`; adopting it before it is documented would

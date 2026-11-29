@@ -1,10 +1,17 @@
 stateDiagram-v2
-    [*] --> s_p_mode_new
-    [*] --> s_p_phase_inquiry
-    state "p" as s_p
-    state "edit" as s_p_mode_edit
-    state "new" as s_p_mode_new
-    state "archive" as s_p_phase_archive
-    state "inquiry" as s_p_phase_inquiry
+    [*] --> s_p
+    state "p" as s_p {
+        state "mode" as s_p_mode {
+            [*] --> s_p_mode_new
+            state "edit" as s_p_mode_edit
+            state "new" as s_p_mode_new
+        }
+        --
+        state "phase" as s_p_phase {
+            [*] --> s_p_phase_inquiry
+            state "archive" as s_p_phase_archive
+            state "inquiry" as s_p_phase_inquiry
+        }
+    }
     s_p --> s_p_phase_archive : ARCHIVE
     s_p_mode_new --> s_p_mode_edit : EDIT

@@ -7,22 +7,28 @@ import (
 	"strings"
 )
 
-// The renderers are pure functions of the inspected graph, so a renderer can be
-// replaced without touching the engine. Neither adds information: what a diagram
-// shows is what Inspect reports.
+// The renderers are pure functions of the machine's inspected graph, so a
+// renderer can be replaced without touching the engine. Neither adds information:
+// what a diagram shows is what Inspect reports.
 
-// Mermaid renders the machine as a stateDiagram-v2. Mermaid has no parallel
-// composition, so a parallel machine appears with one initial arrow per region and
-// flat node names; DOT keeps the regions as clusters.
+// Mermaid renders the machine as a stateDiagram-v2.
+//
+// Compound and parallel states become composite blocks, and parallel regions are
+// separated by "--", which is Mermaid's own concurrency syntax. Edges are all
+// declared at the top level: Mermaid rejects an edge from a composite to its own
+// descendant when it sits inside the block, and accepts it outside.
 func Mermaid(m *Machine) string {
-	graph := m.Inspect()
 	var b strings.Builder
 	b.WriteString("stateDiagram-v2\n")
-	for _, initial := range m.initialConfig() {
-		fmt.Fprintf(&b, "    [*] --> %s\n", mermaidID(initial.id))
+	if len(m.root.children) == 0 {
+		fmt.Fprintf(&b, "    state %q as %s\n", m.root.id, mermaidID(m.root.id))
+	} else {
+		// The root is a composite state itself, so its parallel regions can be
+		// separated by "--" inside one block, which is where Mermaid allows it.
+		fmt.Fprintf(&b, "    [*] --> %s\n", mermaidID(m.root.id))
+		writeMermaidBlock(&b, m.root, 1)
 	}
-	writeMermaidNode(&b, graph)
-	for _, edge := range collectEdges(graph) {
+	for _, edge := range m.mermaidEdges() {
 		label := edge.Label.Text
 		if label == "" {
 			label = "always"
@@ -32,16 +38,36 @@ func Mermaid(m *Machine) string {
 	return b.String()
 }
 
-// writeMermaidNode declares the states a reader needs: the leaves, and any state
-// that is the source of an edge. A compound state with no edge of its own would
-// otherwise appear as a loose box with no meaning in a flat diagram.
-func writeMermaidNode(b *strings.Builder, g Graph) {
-	if len(g.Children) == 0 || len(g.Edges) > 0 {
-		fmt.Fprintf(b, "    state %q as %s\n", shortID(g.ID), mermaidID(g.ID))
+// writeMermaidBlock writes one state that has children: its own entry arrow, then
+// its children, with "--" between the regions of a parallel state.
+func writeMermaidBlock(b *strings.Builder, n *StateNode, depth int) {
+	pad := strings.Repeat("    ", depth)
+	label := n.key
+	if label == "" {
+		label = n.id // the root, whose key is empty
 	}
-	for _, child := range g.Children {
-		writeMermaidNode(b, child)
+	fmt.Fprintf(b, "%sstate %q as %s {\n", pad, label, mermaidID(n.id))
+	if n.typ != "parallel" && n.initial != "" {
+		if start := n.childMap[n.initial]; start != nil {
+			fmt.Fprintf(b, "%s    [*] --> %s\n", pad, mermaidID(start.id))
+		}
 	}
+	for i, child := range n.children {
+		if i > 0 && n.typ == "parallel" {
+			fmt.Fprintf(b, "%s    --\n", pad)
+		}
+		if len(child.children) == 0 {
+			fmt.Fprintf(b, "%s    state %q as %s\n", pad, child.key, mermaidID(child.id))
+			continue
+		}
+		writeMermaidBlock(b, child, depth+1)
+	}
+	fmt.Fprintf(b, "%s}\n", pad)
+}
+
+// mermaidEdges collects every edge of the graph in a stable order.
+func (m *Machine) mermaidEdges() []GraphEdge {
+	return collectEdges(m.Inspect())
 }
 
 // mermaidID keeps an identifier Mermaid accepts, and stays readable.
