@@ -29,6 +29,7 @@ Status: rungs 1 to 3 of the ladder are in. Go 1.27 is the floor in both modules,
 | `snapshot.children` in step with the running children | 1 test |
 | the v2 match turn running as a v6 machine (invoke, after, choice) | `examples/chessmatch/v2machine.go` and `badukmatch/v2machine.go`, 4 tests |
 | API names audited against the beta | `docs/porting/v6/api-names.md`, 77 rows |
+| behaviour audited against the beta, id rules fixed | `docs/porting/v6/parity.md`, 5 id tests |
 | persistence refuses a snapshot with running children | 1 test, with the reason in the error |
 
 Child actors run through the same effect queue as async logic: a machine named in

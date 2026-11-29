@@ -177,3 +177,27 @@ func TestChild_AppearsInSnapshotChildren(t *testing.T) {
 		t.Fatal("a finished child must leave snapshot.children")
 	}
 }
+
+// JS: (Go-only) two children with one id are refused, as v6 errors the parent
+func TestChild_DuplicateIDIsRefused(t *testing.T) {
+	childA := xs6.CreateMachine(xs6.Config{ID: "a", Initial: "x", States: []xs6.StateConfig{{Key: "x"}}})
+	childB := xs6.CreateMachine(xs6.Config{ID: "b", Initial: "x", States: []xs6.StateConfig{{Key: "x"}}})
+	parent := xs6.CreateMachine(xs6.Config{
+		ID:      "p",
+		Initial: "working",
+		Sources: xs6.Sources{Machines: map[string]*xs6.Machine{"a": childA, "b": childB}},
+		States: []xs6.StateConfig{{
+			Key: "working",
+			Invoke: []xs6.InvokeConfig{
+				{ID: "job", Src: "a"},
+				{ID: "job", Src: "b"},
+			},
+		}},
+	})
+	defer func() {
+		if recover() == nil {
+			t.Fatal("two children with one id must be refused")
+		}
+	}()
+	xs6.CreateActor(parent).Start()
+}

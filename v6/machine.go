@@ -64,9 +64,8 @@ func CreateMachine(c Config) *Machine {
 		exit:     c.Exit,
 		output:   c.Output,
 	}
-	if m.root.id == "" {
-		m.root.id = "(machine)"
-	}
+	// v6 removed the "(machine)" placeholder: a machine without an id has an empty
+	// root id, and `#` cannot reference it.
 	m.register(m.root)
 	m.build(m.root, c.States)
 	m.check(m.root)
@@ -77,6 +76,9 @@ func CreateMachine(c Config) *Machine {
 func (m *Machine) ID() string { return m.root.id }
 
 func (m *Machine) register(n *StateNode) {
+	if n.id == "" {
+		return // the root of a machine without an id is not addressable, as in v6
+	}
 	if _, dup := m.byID[n.id]; dup {
 		panic(fmt.Sprintf("v6: duplicate state id %q", n.id))
 	}
@@ -90,7 +92,10 @@ func (m *Machine) build(parent *StateNode, states []StateConfig) {
 		}
 		id := sc.ID
 		if id == "" {
-			id = parent.id + "." + sc.Key
+			id = sc.Key
+			if parent.id != "" {
+				id = parent.id + "." + sc.Key
+			}
 		}
 		n := &StateNode{
 			key:      sc.Key,
@@ -176,9 +181,11 @@ func (m *Machine) check(n *StateNode) {
 		t := Transition{Event: name, Target: after.Target, Targets: after.Targets, Actions: after.Actions}
 		n.on[name] = Transitions{t}
 	}
-	for _, invoke := range n.invokes {
+	for index, invoke := range n.invokes {
 		if invoke.ID == "" {
-			panic("xstate: invoke on " + pathOf(n) + " needs an id")
+			// v6 derives an implicit invoke id from the state and its position.
+			n.invokes[index].ID = fmt.Sprintf("%s:%d", n.id, index)
+			invoke = n.invokes[index]
 		}
 		if len(invoke.OnDone) > 0 {
 			n.on[doneEvent(invoke.ID)] = retag(invoke.OnDone, doneEvent(invoke.ID))
@@ -284,7 +291,10 @@ func (m *Machine) resolve(source *StateNode, target string) *StateNode {
 	}
 	if strings.HasPrefix(target, "#") {
 		id := target[1:]
-		if id == m.root.id || "#" == target {
+		if id == "" {
+			panic("v6: # needs a state id")
+		}
+		if id == m.root.id && m.root.id != "" {
 			return m.root
 		}
 		if n := m.byID[id]; n != nil {

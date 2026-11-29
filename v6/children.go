@@ -159,6 +159,12 @@ func (m *Machine) startChildEffect(n *StateNode, invoke InvokeConfig, spec Child
 		Spawn: func(a *Actor) {
 			child := a.newChild(invoke.ID, spec)
 			a.mu.Lock()
+			if _, taken := a.children[invoke.ID]; taken {
+				a.mu.Unlock()
+				child.Stop()
+				// v6 errors the parent rather than running two children under one id.
+				panic("v6: cannot spawn child actor with id '" + invoke.ID + "': the id is already in use by another child")
+			}
 			a.children[invoke.ID] = childRef{actor: child, owner: n.id}
 			a.mu.Unlock()
 			a.watchChild(invoke.ID, child)
