@@ -1,0 +1,126 @@
+v6_file	state	touched_vs_v5	go_owner	verdict
+IndexedHeap.ts	present	yes	scheduler.go	new
+Mailbox.ts	present	no	mailbox.go	keep
+SimulatedClock.ts	present	yes	clock.go	keep
+State.ts	present	yes	snapshot.go, statevalue.go	keep
+StateMachine.ts	present	yes	machine.go, machine_logic.go	rewrite
+StateNode.ts	present	yes	statenode.go	rewrite
+actions.ts	present	yes	action.go, action_exec.go	rewrite
+actorScope.ts	present	yes	system.go, sync.go	new
+actorSource.ts	present	yes	logic.go	rewrite
+actors/attached.ts	present	yes	spawn.go	new
+actors/callback.ts	present	yes	callback_actor.go	keep
+actors/index.ts	present	yes	logic.go	new
+actors/listener.ts	present	yes	callback_actor.go	new
+actors/logic.ts	present	yes	logic.go, machine_logic.go	rewrite
+actors/observable.ts	present	yes	observable_actor.go	keep
+actors/promise.ts	present	yes	promise_actor.go	rewrite
+actors/subscription.ts	present	yes	observable_actor.go	new
+assert.ts	present	yes	assert.go	keep
+base.types.ts	present	yes	event.go, config.go	rewrite
+constants.ts	present	yes	action.go	keep
+createActor.ts	present	yes	actor.go, actor_options.go	rewrite
+createMachine.ts	present	yes	machine.go, definition.go	rewrite
+delay.ts	present	yes	clock.go, after handling	new
+devDiagnostics.ts	present	yes	inspect.go	new
+durable/index.ts	present	yes	persist.go	new
+effectDescriptor.ts	present	yes	action_exec.go	rewrite
+eventTypes.ts	present	yes	event.go	rewrite
+eventUtils.ts	present	yes	event.go	keep
+false.ts	present	no	guard.go	keep
+fsm.ts	present	yes	(new package)	new
+fsm/index.ts	present	yes	(new package)	new
+graph/actorScope.ts	present	no	graph/	new
+graph/adjacency.ts	present	yes	graph/adjacency.go	keep
+graph/alterPath.ts	present	yes	graph/alter_path.go	keep
+graph/graph.ts	present	yes	graph/graph.go	keep
+graph/index.ts	present	yes	graph/	keep
+graph/pathFromEvents.ts	present	yes	graph/path_from_events.go	keep
+graph/shortestPaths.ts	present	yes	graph/shortest_paths.go	keep
+graph/simplePaths.ts	present	yes	graph/simple_paths.go	keep
+graph/test/__snapshots__/graph.test.ts.snap	present	yes	graph/testdata	new
+graph/test/adjacency.test.ts	present	yes	graph/adjacency_test.go	keep
+graph/test/completeness.test.ts	present	yes	(new test)	new
+graph/test/diagnostics.test.ts	present	yes	(new test)	new
+graph/test/dieHard.test.ts	present	yes	graph/die_hard_test.go	keep
+graph/test/eventCases.test.ts	present	yes	(new test)	new
+graph/test/graph.test.ts	present	yes	graph/graph_test.go	keep
+graph/test/index.test.ts	present	yes	graph/index_test.go	keep
+graph/test/paths.test.ts	present	yes	graph/paths_test.go	keep
+graph/test/shortestPaths.test.ts	present	yes	graph/shortest_paths_test.go	keep
+graph/test/traversal-regressions.test.ts	present	yes	(new test)	new
+graph/traversalError.ts	present	yes	graph/	new
+graph/types.test.ts	present	yes	graph/types_test.go	keep
+graph/types.ts	present	yes	graph/types.go	keep
+hotSwap.ts	present	yes	actor.go	new
+index.ts	present	yes	(package root)	rewrite
+inertActorScope.ts	present	yes	system.go	new
+inspection.ts	present	yes	inspect.go	keep
+inspectionAmbient.ts	present	yes	inspect.go	new
+legacySnapshot.ts	present	yes	snapshot.go	new
+machine.schema.json	present	yes	machine.schema.json	rewrite
+machineFromJSON.ts	present	yes	json.go	rewrite
+machineSchemas.ts	present	yes	setup.go	new
+machineVersion.types.ts	present	yes	drop	drop
+machineVersions.ts	present	yes	persist.go	new
+mapState.ts	present	yes	map.go	keep
+memo.ts	present	no	select.go	new
+persist/index.ts	present	yes	persist.go	new
+persistedSnapshot.schema.json	present	yes	(new schema)	new
+persistedSnapshotFormat.ts	present	yes	persist.go	rewrite
+persistedSnapshotValidation.ts	present	yes	persist.go, json.go	rewrite
+rejections.ts	present	yes	(new: reject.go)	new
+remoteActorRef.ts	present	yes	system.go	new
+reportUnhandledError.ts	present	no	system.go	keep
+runtimeHelpers.ts	present	yes	sync.go	rewrite
+schema.types.ts	present	yes	drop	drop
+serialize.ts	present	yes	json.go	new
+setup.ts	present	yes	setup.go	rewrite
+snapshotActorRef.ts	present	yes	snapshot.go	new
+spawn.ts	present	yes	spawn.go	rewrite
+stateUtils.ts	present	yes	macrostep.go, microstep.go, transition_select.go, transition_domain.go, state_entry.go	rewrite
+symbolObservable.ts	present	no	observable_actor.go	keep
+system.ts	present	yes	system.go	rewrite
+systemLogicMetadata.ts	present	yes	system.go	new
+systemTransition.ts	present	yes	system.go	new
+timerClock.ts	present	yes	clock.go	new
+timerKey.ts	present	yes	clock.go	new
+toPromise.ts	present	yes	promise.go	keep
+transition.ts	present	yes	transition.go	keep
+transitionActions.ts	present	yes	action.go, action_exec.go	rewrite
+transitionSelection.ts	present	yes	transition_select.go	rewrite
+true.ts	present	no	guard.go	keep
+typeUtils.ts	present	yes	drop	drop
+types.ts	present	yes	config.go	rewrite
+types.v6.ts	present	yes	config.go	rewrite
+typestates.types.ts	present	yes	drop	drop
+utils.ts	present	yes	(internal helpers)	keep
+validation.ts	present	yes	(new package)	new
+validation.types.ts	present	yes	drop	drop
+validation/index.ts	present	yes	(new package)	new
+waitFor.ts	present	yes	wait.go	keep
+xstateError.ts	present	yes	assert.go, errors	new
+actions/assign.ts	removed	yes	action.go Assign (deleted)	delete
+actions/cancel.ts	removed	yes	enq.Cancel	delete
+actions/emit.ts	removed	yes	enq.Emit	delete
+actions/enqueueActions.ts	removed	yes	enq, inline function	delete
+actions/log.ts	removed	yes	enq.Log	delete
+actions/raise.ts	removed	yes	enq.Raise	delete
+actions/send.ts	removed	yes	enq.SendTo	delete
+actions/spawnChild.ts	removed	yes	enq.Spawn	delete
+actions/stopChild.ts	removed	yes	enq.Stop	delete
+actors/transition.ts	removed	yes	createStepLogic	delete
+dev/index.ts	removed	yes	devDiagnostics.ts	delete
+getNextSnapshot.ts	removed	yes	transition.ts, actors/logic.ts	delete
+graph/TestModel.ts	removed	yes	@xstate/graph package	package
+graph/deduplicatePaths.ts	removed	yes	@xstate/graph package	package
+graph/pathGenerators.ts	removed	yes	@xstate/graph package	package
+graph/test/events.test.ts	removed	yes	@xstate/graph package	package
+graph/test/forbiddenAttributes.test.ts	removed	yes	@xstate/graph package	package
+graph/test/states.test.ts	removed	yes	@xstate/graph package	package
+graph/test/testModel.test.ts	removed	yes	@xstate/graph package	package
+graph/test/testUtils.ts	removed	yes	@xstate/graph package	package
+graph/utils.ts	removed	yes	@xstate/graph package	package
+graph/validateMachine.ts	removed	yes	validation.ts	delete
+guards.ts	removed	yes	guard.go and/or/not (deleted)	delete
+scxml.ts	removed	yes	@xstate/scxml package	package

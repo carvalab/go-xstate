@@ -1,0 +1,15 @@
+{
+  "id": "p",
+  "type": "parallel",
+  "states": {
+    "phase": {
+      "initial": "inquiry",
+      "states": { "inquiry": {}, "archive": {} }
+    },
+    "mode": {
+      "initial": "new",
+      "states": { "new": { "on": { "EDIT": { "target": "edit" } } }, "edit": {} }
+    }
+  },
+  "on": { "ARCHIVE": { "target": "#p.phase.archive" } }
+}

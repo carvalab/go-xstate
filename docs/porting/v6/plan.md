@@ -1,0 +1,438 @@
+# XState v6 port plan
+
+Status: draft for the maintainer. Nothing here is implemented except the slice in
+`xstate/v6_json_trace_test.go`.
+
+Target: XState 6, tag `xstate@6.0.0-beta.6`, commit `fd16fbc` (2026-11-27).
+Base: this repo at `main`, engine `xstate/`, pinned to XState 5.33.2 at `38dcaff`.
+
+## 0. What was measured
+
+Every number below comes from a command in the appendix. None is taken from the
+migration guide.
+
+| Measure | v5 pin `38dcaff` | v6 pin `fd16fbc` |
+| --- | --- | --- |
+| `packages/core/src` files | 72 | 98 (24 removed, 51 added, 118 touched) |
+| `packages/core/src` churn | | +36,956 / −11,664 |
+| `packages/core/test` files | 64 | 181 |
+| `it()` / `test()` calls | 1,370 | 2,680 |
+| Tests in type-level files | — | 426 of 2,680 (25 files) |
+| **Runtime tests to account for** | 1,370 | **2,254** |
+| New test files with no v5 twin | — | 123 (1,163 tests) |
+| Public exports, core index | — | 309 public, 45 experimental, 13 internal |
+| Public exports, subpaths | — | actors 46, graph 33, fsm 15, persist 4 |
+| Exports across all packages | — | 272 experimental, of which 147 are `@xstate/test` |
+| Go engine today | 47 impl files, 8,237 lines, 276 exported symbols, 1,529 tests | |
+
+The oracle is `node bin/xstate.js simulate <machine.json> <events.json>`, shipped
+inside the beta.6 tarball. It runs offline and returns a step-by-step trace. `validate`
+works too. `replay` and `diff` were not tried.
+
+## 1. Decision: where v6 lives
+
+**Recommendation: a new package `xstate6/` in the same module, now. A `/v6` module
+path when v6 is stable.**
+
+| Option | Import path | Cost | Risk |
+| --- | --- | --- | --- |
+| A (recommended) | `.../go-xstate/xstate6` | new package, same module, one CI matrix | rename at GA, mechanical |
+| B | `.../go-xstate/v6` module | second module, second CI matrix, `examples/` cannot import both easily | module path baked into beta tags |
+| C | replace `xstate/` in place | none | breaks every importer at once; not acceptable for a beta |
+
+Why A: v6 still moves. 45 of the core index's 367 exports are `experimental`, and 272
+exports across the monorepo are, and beta.6 landed one day
+after beta.5, with a new `rejections.ts` and no change to the migration guide. A
+module path is a promise;
+`xstate6` is a name we can change. B becomes right when v6 ships stable and the
+maintainer wants `go get .../v6@v6.0.0`;
+
+v5 stays untouched, so `go get .../xstate@latest` keeps working.
+
+## 2. The 30 sections of the migration guide, classified
+
+A port is not a translation of prose. Each section is one of: RUNTIME (Go must
+change), TYPE-ONLY (does not exist in Go), PACKAGE (outside core), or PROCESS (JS
+tooling).
+
+| § | Section | Class | Note |
+| --- | --- | --- | --- |
+| 1 | Inline functions replace action creators | RUNTIME | deletes `Assign`, `EnqueueActions`, 9 action creators |
+| 2 | Guards | RUNTIME | `and`/`or`/`not` deleted; guard is a ref or a function |
+| 3 | `schemas` replace `types` | TYPE-ONLY | no Go equivalent needed |
+| 4 | `setup()` and providing sources | RUNTIME | sources map, addresses |
+| 5 | State input | RUNTIME | the oracle emits `snapshot.stateInputs` |
+| 6 | Typed `actor.trigger` | RUNTIME | becomes a 1.27 generic method |
+| 7 | `fromPromise` → `createAsyncLogic` | RUNTIME | merges 5 actor files |
+| 8 | `createStepLogic` | RUNTIME | replaces `fromTransition` |
+| 9 | `enq.listen` / `enq.subscribeTo` | RUNTIME | new enq members |
+| 10 | `interpret` removed | TYPE-ONLY | Go never had the alias |
+| 11 | `invoke.src` resolves logic directly | RUNTIME | |
+| 12 | Internal events | RUNTIME | naming and ordering |
+| 13 | Choice states | RUNTIME | |
+| 14 | State and async timeouts | RUNTIME | replaces `after` semantics partly |
+| 15 | `always` function form | RUNTIME | |
+| 16 | Removed top-level exports | RUNTIME | API surface |
+| 17 | Removed packages (`@xstate/immer`, `@xstate/inspect`) | PACKAGE | out of scope |
+| 18 | Framework bindings | PACKAGE | out of scope, as today |
+| 19 | `assertEvent` | RUNTIME | small, `assert.go` exists |
+| 20 | Persistence, versioning, durable timers | RUNTIME | new format + schema |
+| 21 | Machine as data | RUNTIME | the slice proves this gap |
+| 22 | `actor.select` | RUNTIME | 1.27 generic method |
+| 23 | Route states | RUNTIME | `route.go` exists |
+| 24 | Actor registry | RUNTIME | `system.go` |
+| 25 | Actor ownership | RUNTIME | `system.go`, `sync.go` |
+| 26 | Missing send targets, error precedence | RUNTIME | `xstateError.ts` is new |
+| 27 | Codemod, side-by-side installs | PROCESS | informs §1 above |
+| 28 | Leftover v5 keys | RUNTIME | must warn or reject |
+| 29 | Names changed during prereleases | PROCESS | read, do not port |
+| 30 | Runtime behavior changes | RUNTIME | 11 items, each needs a test |
+
+Totals: 24 RUNTIME, 2 TYPE-ONLY, 2 PACKAGE, 2 PROCESS.
+
+Known gaps at the pin, from the shipped docs:
+
+- `serialization.md:100`: state `input`, `enq.listen`/`enq.subscribeTo`, and `choice`
+  functions have no JSON representation, so a machine that uses them cannot round-trip.
+- `fsm.md:197`: the `xstate/fsm` subpath has a narrower guard API than the full engine.
+- Everything in `@xstate/test` (147 exports), `xstate/durable` (13), `xstate/validation`
+  (10), and `@xstate/effect` (55) is marked experimental, with no public export.
+- The shipped CLI is data-only: it validates and simulates definitions, and it executes
+  no effects. `@code` expressions need an evaluator, so the CLI cannot run them either.
+
+Beta.6 adds one runtime concept the guide does not cover yet: `reject`. It is part of
+the transition arguments (`stateUtils.ts` passes `reject` next to `context`, `event`,
+and `input`), a transition function returns `{ reject: [event, ...] }`, and a rejecting
+transition counts as handled, changes no state, and may not enqueue effects. New in the
+pin: `rejections.ts`, `test/rejections.test.ts` (21 tests),
+`test/systemOnRejectedEvent.test.ts` (5 tests). Size M. It belongs with the
+inline-function work, not with persistence.
+
+## 3. Go file map and verdicts
+
+Upstream v6 files are from `git ls-tree fd16fbc packages/core/src`.
+
+The row-by-row map is `docs/porting/v6/file-map.tsv`: 125 rows, 98 files that exist at
+the pin and 27 that v6 removed, covering all 118 touched files. Verdicts: 33 keep, 25
+rewrite, 38 new, 14 delete, 10 package, 5 drop. That is 38 new Go files, of which 12
+are tests, and 14 deletions to plan for. The table below groups them by role; the TSV
+has one line per upstream file for the reviewer who wants the detail.
+
+| Go files (today) | v6 upstream | Verdict |
+| --- | --- | --- |
+| `config.go`, `event.go` | `types.ts`, `types.v6.ts`, `eventTypes.ts`, `schema.types.ts` | rewrite: events become a map keyed by type (§16) |
+| `machine.go`, `statenode.go`, `definition.go`, `setup.go` | `createMachine.ts`, `StateMachine.ts`, `StateNode.ts`, `setup.ts`, `machineSchemas.ts` | rewrite |
+| `transition_config.go`, `route.go` | `transition.ts`, `transitionActions.ts`, `transitionSelection.ts` | rewrite |
+| `machine_logic.go` | `StateMachine.ts`, `actors/logic.ts` | rewrite |
+| `macrostep.go`, `microstep.go` | `stateUtils.ts`, `effectDescriptor.ts`, `actorScope.ts` | keep, change region exits (§30) |
+| `transition_select.go`, `transition_domain.go`, `state_entry.go` | `transitionSelection.ts`, `stateUtils.ts` | rewrite selection |
+| `statevalue.go`, `snapshot.go` | `State.ts`, `legacySnapshot.ts`, `snapshotActorRef.ts` | keep |
+| `action.go`, `action_exec.go`, `spawn.go`, `guard.go` | `transitionActions.ts`, `actors/*`, `guards.ts` (deleted) | delete and rebuild: the largest removal |
+| `actor.go`, `actor_options.go`, `mailbox.go`, `observer.go` | `createActor.ts`, `Mailbox.ts` | keep, add `select` and `trigger` |
+| `system.go`, `scheduler.go`, `sync.go` | `system.ts`, `systemTransition.ts`, `actorScope.ts`, `timerClock.ts` | rewrite ownership and registry (§24, §25) |
+| `logic.go`, `promise_actor.go`, `callback_actor.go`, `observable_actor.go`, `transition_actor.go` | `actors/logic.ts`, `actors/promise.ts`, `actors/callback.ts`, `actors/observable.ts`, `actors/listener.ts`, `actors/subscription.ts`, `actors/attached.ts` | merge 5 files into 2 |
+| `transition.go`, `promise.go`, `wait.go` | `transition.ts`, `toPromise.ts`, `waitFor.ts` | keep |
+| `clock.go`, `inspect.go`, `select.go`, `assert.go`, `map.go` | `SimulatedClock.ts`, `inspection.ts`, `inspectionAmbient.ts`, `assert.ts`, `mapState.ts`, `memo.ts` | keep, `select` becomes a method |
+| `persist.go`, `json.go`, `machine.schema.json` | `persistedSnapshotFormat.ts`, `persistedSnapshot.schema.json`, `persistedSnapshotValidation.ts`, `machineFromJSON.ts`, `serialize.ts`, `machineVersions.ts`, `machine.schema.json` | rewrite: the largest new surface |
+| — | `rejections.ts`, `delay.ts`, `timerKey.ts`, `durable/index.ts`, `hotSwap.ts`, `remoteActorRef.ts`, `fsm.ts`, `fsm/index.ts`, `validation.ts`, `persist/index.ts`, `systemLogicMetadata.ts`, `xstateError.ts`, `devDiagnostics.ts`, `IndexedHeap.ts` | new files, in this order |
+
+`graph/` in this repo maps to `packages/core/src/graph/*` at the v6 pin, not to the
+`@xstate/graph` package. v6 moved traversal in and added `diagnostics` and
+`traversal-regressions` tests.
+
+## 4. Simplification: what v6 lets us delete
+
+The port got big because v5 needed machinery that v6 does not. Each row is a
+deletion in `xstate6/`, not a rewrite. No compatibility shims.
+
+| Today in `xstate/` | v6 replacement | Result |
+| --- | --- | --- |
+| `Assign` (`action.go:166`), `AssignArgs`, assign exec | a transition or entry function returns a context patch | remove |
+| `EnqueueActions` (`action.go:630`), `EnqueueArgs` | an `enq` value passed to the function | remove |
+| 9 action creators: raise, sendTo, sendParent, forwardTo, emit, log, cancel, spawnChild, stopChild | `enq.Raise`, `enq.SendTo`, `enq.Emit`, `enq.Log`, `enq.Cancel`, `enq.Spawn`, `enq.Stop` | 9 constructors and their exec branches become one struct |
+| `and`, `or`, `not` (`guard.go`) | plain Go closures returning bool | remove |
+| `stateIn` helper | `snapshot.Matches`, which already exists | remove the helper, keep the test |
+| `FromPromise`, `FromCallback`, `FromObservable`, `TransitionActorLogic` | `createAsyncLogic`, `createCallbackLogic`, `createObservableLogic`, `createStepLogic` | 5 files to 2 |
+| `Select[S,T](actor, …)` (`select.go:22`), `WaitFor` (`wait.go:18`), `ToPromise` (`promise.go:59`), `Await` (`await.go:13`), `As` (`actor.go:642`) | methods, with Go 1.27 generic methods | 5 package-level names become methods |
+| JSON serialized-action vocabulary (none today) | one `@xstate.*` decoder shared by `machineFromJSON` and persistence | one path instead of two later |
+
+Rules for the new package, so it stays simple:
+
+1. Delete before adding. A v5 name that v6 does not have must not appear in `xstate6/`,
+   even as an alias.
+2. One representation per concept: a context change is a returned patch, never an action.
+3. The engine keeps its non-generic internal path. `StateNode` stays non-generic and
+   `anyMachineSnapshot` stays; 1.27 helps the public surface only, because a generic
+   method cannot implement an interface method (verified, appendix).
+4. Every deletion keeps its test. A test moves to the v6 file that covers the same
+   subject; it is not dropped, and the ledger row says where it went.
+
+Targets to check at the end of the ladder, from the same commands:
+
+- Engine lines: 8,237 today, target 6,000 or less.
+- Exported symbols in the engine: 276 today, target no more than 276.
+- No file over 1,000 lines.
+
+## 5. Go 1.27
+
+The maintainer accepted the bump. Order: land the bump first, alone, so nothing else
+is entangled with it.
+
+Load-bearing, each verified with the local toolchain (`go1.27.4`):
+
+| Feature | Use | Where |
+| --- | --- | --- |
+| Generic methods | `actor.Select[T](selector, equal…)`, `actor.Trigger[E](event)`, `store.Select[T]` | `actor.go`, `store/store.go:628` |
+| Generalized function type inference | `Assign`, `ActionFunc`, `GuardFunc`, `NewExpr` call sites and translated tests lose explicit type arguments | `action.go`, `guard.go` |
+| `goroutineleak` profile (GA) | one helper for the cross-root `SendTo` hazard in `ARCHITECTURE.md` | tests only |
+| `encoding/json/v2` + `jsontext` | `json.Deterministic(true)` for fixture output, strict duplicate-name rejection, token-level parse for the machine JSON decoder | `json.go`, `persist.go`, `v6_json_trace_test.go` |
+| vet `%w` on pointer-to-error, gofmt | already clean on this tree | CI |
+
+Limits that stay:
+
+- A generic method cannot satisfy `interface{ M(int) int }`. Verified. So
+  `TypedActorLogic[S]` and `logicImpl` keep the non-generic path.
+- No interface method may declare type parameters. Verified.
+- Do not use the new `uuid` package for actor ids. v6 ids are deterministic counters
+  (`worker:0`, `x:0`), and the oracle traces compare them.
+
+## 5b. Evaluator: goja (already here), yaegi v2 (no)
+
+This repo already depends on `github.com/dop251/goja`
+(`v0.0.0-20261004200024-481fdb442bb4`), used in `scxml/ecmascript.go` for the SCXML
+ECMAScript datamodel. yaegi is not a dependency anywhere. Question: does the v6
+port need yaegi v2?
+
+What v6 needs. `machineFromJSON(json, { evaluators })` revives inline functions
+(`{ "@code": "...", "@lang": "ts" }`) through an evaluator keyed by language. There
+is no silent fallback (`machineFromJSON.ts` at `fd16fbc`):
+
+- no `@lang` and no `expressionLanguage`: `Missing @exprLang for expression at <path>` (line 331)
+- `@lang` without a matching evaluator: `Missing evaluator for @lang 'ts' at <path>` (line 337)
+
+So a machine with no `@code` revives with no evaluator at all, which is the path the
+three slice fixtures take. A machine that carries `@code` needs one, and its language
+is TypeScript by default.
+
+What goja does, measured with the version this repo already pins:
+
+| `@code` shape | Result |
+| --- | --- |
+| `({context}) => ({ context: { count: context.count + 1 } })` | runs, `count` 41 to 42 |
+| `(args, enq) => args.event.type === 'INC' ? { context: … } : undefined` | runs |
+| `(args, enq) => { enq.log('hi'); enq.raise({type:'NEXT'}) }` | runs when `enq` is a `map[string]any` of Go funcs |
+| `(args: any) => ({ context: {} })` | SyntaxError, line 1 col 7 |
+| `(args) => ({ context: {} as Record<string, number> })` | SyntaxError, line 1 col 27 |
+
+Decision:
+
+1. Data-only machines revive with no evaluator. That is the default and the common
+   case; it is what `machineFromJSON` does upstream too.
+2. The `ts` evaluator, when a host asks for one, is goja. It runs the JS-compatible
+   subset of TypeScript. It is documented as a subset, and a type annotation fails
+   with the language, line, and column. We do not claim to parse TypeScript.
+3. The `enq` object exposed to `@code` is a `map[string]any` of Go funcs, so a JS
+   `enq.log(…)` calls back into the engine. Verified above.
+4. Honoring `@code` means executing code that came from a JSON file. It stays off
+   unless the caller registers an evaluator, and the package doc says so.
+
+Why not yaegi v2:
+
+- It is a Go interpreter. It cannot evaluate the JS or TS in `@code` at all, so it
+  does not solve the one problem v6 creates.
+- Its only use would be an invented `@lang: "go"`, which upstream does not emit, plus
+  a second interpreter, about 0.9 MB of embedded standard-library types per platform,
+  and 110 ms for the first load in a process (the project's own numbers).
+- It is not a security sandbox: the announcement says a plugin written to harm the
+  host can still do it. Restricted mode removes `os/exec`, `plugin`, and
+  `net/http/cgi`, which is narrower than what an evaluator needs to be safe.
+- It is brand new: v2.0.0 and v2.0.1 were published 2026-11-27, the day this was
+  checked. The module path is `github.com/traefik/yaegi/v2`, separate from v1's
+  `github.com/traefik/yaegi`, and the API changed with it (`vm.Load`, `vm.NewSession`,
+  `host.Load`; there is no `interp` package any more).
+
+Revisit only if a user asks to carry Go source in a machine definition, and as its own
+proposal with its own security review.
+
+### The other candidate: ekuma
+
+`github.com/hajimehoshi/ekuma` is a pure-Go JavaScript engine: ES2026, 99.99% of
+test262 (53,791 of 53,795), `syscall/js`-style API, 0BSD. Measured here against the
+goja version this module pins, on the `@code` workload (go 1.27.4, call = run
+`({context}) => ({context:{count:context.count+1}})`, then read `context.count`):
+
+| Measure | goja (pinned) | ekuma v0.2.0 |
+| --- | --- | --- |
+| call, parse once, pre-built arguments object, 100k calls | 964 ns | 635 ns |
+| call with a fresh Go map each time, 200k calls | 2,372 ns | 1,841 ns |
+| parse only, reused VM | 6.1 µs | 5.3 µs |
+| cold start: new VM, parse, first call | 10.1 µs | 263.7 µs |
+| 8 shapes we need (arrow patch, ternary, `enq`, `?.`, `??`, template, spread, class field) | 8/8 | 8/8 |
+| TypeScript annotation, `as` cast | SyntaxError | SyntaxError |
+
+Its own suite reports goja as 8.6 to 9.3 times slower. On our workload the gap is 1.5
+times, because crossing the boundary with a fresh Go value dominates both engines,
+and it inverts on cold start, where goja is 26 times faster. Nothing here needs an
+ES2026 feature: the eight shapes run on the pinned goja.
+
+Cost to switch, counted in this tree: `scxml/ecmascript.go` is the only file that
+imports goja (200 lines, 16 references), it backs 6 call sites in `scxml.go`
+(`js.eval` 4, `js.evalData` 1, `js.test` 1), and 5 methods would take a
+`context.Context`, because every ekuma operation takes one. The public
+`scxml.ToMachine(xml string)` has no context, so the swap either breaks it or adds
+`ToMachineContext`. The v6 evaluator does not exist yet, so choosing later costs
+nothing.
+
+Decision: keep goja, and put the evaluator behind a small `Evaluator` interface so
+ekuma can be a second implementation without touching the engine. Revisit when ekuma
+leaves its unstable API (v0.2.0 is two weeks old and documents the API as unstable),
+or when a machine needs a language feature the pinned goja lacks. None of the eight
+shapes does today.
+
+The benchmark harness is not committed: it needs ekuma as a dependency, and adding
+one to prove it is not needed would be the same mistake the numbers warn about. It
+takes about 90 lines and the four measurements above to rebuild.
+
+## 6. The vertical slice, and what it proved
+
+`xstate/v6_json_trace_test.go` plus `xstate/testdata/v6/`. Three machines, three
+recorded oracle traces, one Go test:
+
+```
+go test -run '^TestV6JSONTrace$' -v ./xstate
+--- PASS: TestV6JSONTrace/toggle
+--- SKIP: TestV6JSONTrace/parallel
+--- SKIP: TestV6JSONTrace/counter
+ok  github.com/nguyenvanduocit/go-xstate/xstate
+```
+
+- `toggle` passes. The same machine definition JSON, the same events, produce the
+  same trace in the v6 oracle and in this engine. The harness works. The three traces
+  were re-recorded with the beta.6 CLI and are identical to the beta.5 ones, so the
+  pin move changes no expected value.
+- `parallel` skips with a real difference, §30:
+  `got step 2: value={"mode":"new","phase":"archive"}`, `want {"mode":"edit","phase":"archive"}`.
+  v5 reset the untargeted region; v6 does not. This is the first behavior the port
+  must change, and now it has a test.
+- `counter` skips because `json.go` has no serialized-action vocabulary:
+  `@xstate.assign` stays an unresolved `ActionRef`, so `count` stays 0 where v6 gives 5.
+
+The test carries a `v5JSONShape` adapter, about 30 lines, that rewrites the v6
+authoring JSON into the shape `json.go` reads today (array transitions, array
+targets). That adapter is the size of the JSON gap. Delete it when `json.go` learns
+the v6 shape; the skip in `counter` is the check that says when.
+
+## 7. PR ladder
+
+Each PR is small, green, and reviewable alone. Sizes are changed lines.
+
+| # | PR | Proves it | Size |
+| --- | --- | --- | --- |
+| 1 | `chore: require Go 1.27` (go.mod, CI matrix, README badge) | CI green on 1.27 | 10 |
+| 2 | `feat(xstate6): machine and actor skeleton, atomic and compound states` | the `toggle` trace fixture passes against `xstate6` | 350 |
+| 3 | `test(porting): v6 test ledger and its check` | CI fails on an upstream test with no row | 120 |
+| 4 | `feat(xstate6): parallel and history region exits (v6 §30)` | the `parallel` fixture stops skipping | 400 |
+| 5 | `feat(xstate6): inline transition and entry functions, enq, reject` | §1 tests translated, `Assign` absent, `reject` in the transition args | 400 |
+| 6 | `feat(xstate6): async and step logic` | §7, §8 suites translated | 400 |
+| 7 | `feat(xstate6): machine as data, v6 vocabulary` | the `counter` fixture stops skipping; data-only path needs no evaluator | 400 |
+| 7b | `feat(xstate6): optional ts evaluator on goja` | the two SyntaxError cases fail with language, line, column | 250 |
+| 8 | `feat(xstate6): persisted snapshot format and versions` | §20 suites translated | 300 |
+| 9 | `feat(xstate6): select, trigger, generic methods` | §6, §22 suites translated | 200 |
+| 10 | `feat(xstate6): durable timers, hot swap, route states` | §14, §19, §23, §25 suites translated | 400 |
+
+Two rules for the ladder: no PR touches `xstate/`, and no PR raises the
+compatibility claim without a ledger row.
+
+Honest risk: PRs 4 to 7 may each need splitting by upstream test subject. Expect 12
+to 15 PRs, not 10.
+
+## 8. Ledger
+
+`docs/porting/v6/ledger.tsv`, one row per upstream test file: 178 rows, the v5 test
+count for the same file, the v6 count, the Go test file that covers it, a status, and
+a reason.
+
+Vocabulary for status: `ported`, `partly`, `not-portable` (type-level), `out-of-scope`
+(framework, package), `blocked` (needs a design decision), `todo`.
+
+Counts today: 2,254 runtime tests, 426 in type-level files. 123 files are new in v6,
+which means the v6 suite is mostly greenfield, not a rewrite: 1,163 tests have no v5
+twin.
+
+The check: a Go test that reads the ledger and the pinned file list, and fails when an
+upstream test file has no row, when a row says `ported` and the named Go test file does
+not exist, or when the totals in the file disagree with the pinned counts. The pinned
+counts live in the test as constants with the commit hash.
+
+## 9. Risks
+
+1. **Beta churn.** 45 experimental exports and 6 betas so far. A port landed today
+   moves again. Mitigation: the pin is explicit, the ledger is per pin, and the
+   upgrade is a new pin plus a ledger diff.
+2. **Parallel region change (§30).** Silent behavior change for existing v5 users of
+   the pattern in the slice. The v6 port will differ from `xstate/` on the same
+   machine. Document it in the package doc, not only in a test.
+3. **Actor ids and single use (§30).** Code keyed by ids or restarting actors breaks.
+   The oracle traces already carry the ids, so the fixtures catch drift.
+4. **Persisted format.** Old snapshots will not load. The version field and
+   `machineVersions.ts` exist for that; the port needs a rejection path with a clear
+   error, not a silent reset.
+5. **Size.** 2,254 runtime tests is more than 1.5 times the current port. The ladder
+   may take months. The ledger is how a reviewer sees progress without reading code.
+6. **Go 1.27 floor.** Dropping 1.26 support is a real cost for downstream users. Land
+   it alone, with a release note.
+7. **Evaluator.** `@code` is arbitrary code from a file. A host that enables the `ts`
+   evaluator turns a machine definition into code execution. It must stay opt-in, and
+   the `ts` subset must be stated where users read it, not only in a test. The engine
+   behind the interface can change later; keeping it behind an interface is what makes
+   the goja/ekuma choice reversible.
+
+## 10. Order
+
+1. Open the issue from `docs/porting/v6/issue.md`. One question: package `xstate6` in
+   this module, or a `/v6` module.
+2. While waiting: PR 1 (Go 1.27) and PR 3 (ledger and its check), both safe either way.
+3. PR 2, then 4, the slice machines promoted into `xstate6`.
+4. Then the ladder in order. Stop and ask at PR 7: that is where the new JSON surface
+   decides how much of the persistence work arrives with it.
+
+## Appendix: commands behind the numbers
+
+```
+git -C /tmp/xstate-gh diff --numstat 38dcaff fd16fbc -- packages/core/src
+  # 118 rows, insertions 36956, deletions 11664
+git -C /tmp/xstate-gh diff --numstat 04b26b8 fd16fbc -- packages/core/src
+  # 27 rows, insertions 1639, deletions 390
+git -C /tmp/xstate-gh ls-tree -r --name-only <pin> -- packages/core/src | wc -l   # 72, 97
+comm -13 v5src.txt v6src.txt   # 50 added;  comm -23  # 24 removed
+git -C /tmp/xstate-gh git grep -c -E "^\s*(it|test)(\.[a-z]+)?\(" fd16fbc -- packages/core/test
+  # 178 files, 2680 tests; 25 type-level files hold 426
+node /tmp/xstate-v6/beta5/bin/xstate.js validate|simulate <machine> <events>    # oracle
+go vet ./... && gofmt -l . && go test -race -count=1 ./...                      # 60s, green
+go doc -all ./xstate | grep -cE '^(func|type) '    # 276
+go test -list '.*' ./xstate | grep -c '^Test'      # 1529
+```
+
+Evaluator checks:
+
+```
+goja spike, at the version this repo pins:
+  ({context}) => ({ context: { count: context.count + 1 } })       runs, 41 -> 42
+  (args, enq) => { enq.log('hi'); enq.raise({type:'NEXT'}) }       runs, enq = map of Go funcs
+  (args: any) => ({ context: {} })                                 SyntaxError line 1 col 7
+  (args) => ({ context: {} as Record<string, number> })            SyntaxError line 1 col 27
+
+gh api repos/traefik/yaegi/releases
+  v2.0.1 2026-11-27, v2.0.0 2026-11-27, v0.16.3 2026-11-05
+curl proxy.golang.org/github.com/traefik/yaegi/v2/@v/list
+  v2.0.0, v2.0.1        (separate module path from github.com/traefik/yaegi)
+```
+
+Go 1.27 checks, each compiled locally with `go1.27.4`:
+
+```
+func (s *Store[C]) Select[T any](fn func(C) T) T   # compiles and runs
+var f func([]int, func(int) string) []string = Map # compiles, no instantiation
+interface{ M[T any](T) T }                         # interface method must have no type parameters
+var _ I2 = S2{}                                    # have M[T any](T) T, want M(int) int
+```

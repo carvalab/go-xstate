@@ -1,0 +1,12 @@
+{
+  "id": "counter",
+  "initial": "on",
+  "context": { "count": 0 },
+  "states": {
+    "on": {
+      "on": {
+        "INC": { "target": "on", "actions": [{ "type": "@xstate.assign", "context": { "count": 5 } }] }
+      }
+    }
+  }
+}

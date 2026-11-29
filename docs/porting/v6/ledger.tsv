@@ -1,0 +1,179 @@
+upstream_test_file	v5_tests	v6_tests	go_test_file	status	reason
+packages/core/test/actions.test.ts	136	130			
+packages/core/test/activities.test.ts	13	13			
+packages/core/test/actor.test.ts	41	43			
+packages/core/test/actorLogic.test.ts	49	66			
+packages/core/test/actorSimulation.test.ts	-	4			
+packages/core/test/addressFirstIdentity.test.ts	-	72			
+packages/core/test/after.test.ts	10	20			
+packages/core/test/assert.test.ts	2	2			
+packages/core/test/assert.v6.test.ts	-	2			
+packages/core/test/assign.test.ts	14	11			
+packages/core/test/asyncErrorSchema.types.test.ts	-	4		not-portable (type-level)	
+packages/core/test/asyncLiteralOutput.types.test.ts	-	9		not-portable (type-level)	
+packages/core/test/asyncTransition.test.ts	-	8			
+packages/core/test/childCompletionEvents.types.test.ts	-	10		not-portable (type-level)	
+packages/core/test/choice.test.ts	-	7			
+packages/core/test/clock.test.ts	1	7			
+packages/core/test/conversion.test.ts	-	1			
+packages/core/test/createActor.test.ts	-	17			
+packages/core/test/createInvoke.test.ts	-	17			
+packages/core/test/createdInvokeRefinement.types.test.ts	-	1		not-portable (type-level)	
+packages/core/test/custom-interpreter.test.ts	-	31			
+packages/core/test/declarations.test.ts	-	7			
+packages/core/test/deep.test.ts	9	9			
+packages/core/test/delayNames.types.test.ts	-	5		not-portable (type-level)	
+packages/core/test/descendantRefinement.types.test.ts	-	6		not-portable (type-level)	
+packages/core/test/deterministic.test.ts	17	17			
+packages/core/test/durable-address-first.test.ts	-	17			
+packages/core/test/durable-adoption.test.ts	-	12			
+packages/core/test/durable-checkpoint.test.ts	-	10			
+packages/core/test/durable-conformance.ts	-	9			
+packages/core/test/durable-event-journal-timers.test.ts	-	4			
+packages/core/test/durable-execution-identity.test.ts	-	5			
+packages/core/test/durable-execution.test.ts	-	14			
+packages/core/test/durable-inspection.test.ts	-	8			
+packages/core/test/durable-interpreter.test.ts	-	2			
+packages/core/test/durable-restore.test.ts	-	14			
+packages/core/test/durable-snapshot-system-facilities.test.ts	-	11			
+packages/core/test/durableHostExample.test.ts	-	3			
+packages/core/test/durationDigits.test.ts	-	7			
+packages/core/test/emit.test.ts	14	14			
+packages/core/test/emittedSelf.types.test.ts	-	8		not-portable (type-level)	
+packages/core/test/enqNotAFunction.test.ts	-	6			
+packages/core/test/entry-exit-enqueue.test.ts	-	6			
+packages/core/test/errorCodes.test.ts	-	3			
+packages/core/test/errorPrecedence.test.ts	-	10			
+packages/core/test/errors.test.ts	26	48			
+packages/core/test/event.test.ts	2	2			
+packages/core/test/eventBoundary.test.ts	-	11			
+packages/core/test/eventDescriptors.test.ts	15	17			
+packages/core/test/eventDescriptors.types.test.ts	-	6		not-portable (type-level)	
+packages/core/test/eventSchema.test.ts	-	7			
+packages/core/test/examples.6.17.test.ts	-	2			
+packages/core/test/examples.6.8.test.ts	-	1			
+packages/core/test/final.test.ts	33	49			
+packages/core/test/firstTenMinutes.v6.test.ts	-	5			
+packages/core/test/frozenContext.test.ts	-	9			
+packages/core/test/fsm-entrypoint.test.ts	-	2			
+packages/core/test/fsm.actor.test.ts	-	4			
+packages/core/test/fsm.always.test.ts	-	11			
+packages/core/test/fsm.differential.test.ts	-	3			
+packages/core/test/fsm.setup.test.ts	-	3			
+packages/core/test/fsm.test.ts	-	12			
+packages/core/test/fsm.types.test.ts	-	4		not-portable (type-level)	
+packages/core/test/guards.test.ts	46	28			
+packages/core/test/history.test.ts	35	37			
+packages/core/test/id.test.ts	4	8			
+packages/core/test/inertActorScope.test.ts	-	2			
+packages/core/test/initial.test.ts	3	5			
+packages/core/test/inngest.test.ts	-	4			
+packages/core/test/input.test.ts	15	16			
+packages/core/test/inspect.test.ts	12	21			
+packages/core/test/inspection.conformance.v6.test.ts	-	8			
+packages/core/test/inspectionObserverErrors.test.ts	-	3			
+packages/core/test/inspectionSent.test.ts	-	5			
+packages/core/test/inspectionSource.test.ts	-	4			
+packages/core/test/internalEvents.test.ts	-	9			
+packages/core/test/internalTransitions.test.ts	12	12			
+packages/core/test/interpreter.test.ts	58	58			
+packages/core/test/interpreterLaws.test.ts	-	1			
+packages/core/test/invalid.test.ts	6	6			
+packages/core/test/invoke.test.ts	75	79			
+packages/core/test/invokeInput.types.test.ts	-	9		not-portable (type-level)	
+packages/core/test/issue5454.test.ts	5	5			
+packages/core/test/issueRegressions.test.ts	-	8			
+packages/core/test/issueRegressions.types.test.ts	-	11		not-portable (type-level)	
+packages/core/test/json.test.ts	3	53			
+packages/core/test/legacySnapshot.test.ts	-	4			
+packages/core/test/listen.test.ts	-	16			
+packages/core/test/logger.test.ts	2	2			
+packages/core/test/logical-timers.test.ts	-	15			
+packages/core/test/machine.test.ts	21	19			
+packages/core/test/machineFromConfig.test.ts	-	7			
+packages/core/test/machineOutput.types.test.ts	-	17		not-portable (type-level)	
+packages/core/test/machineVersions.test.ts	-	37			
+packages/core/test/machineVersions.types.test.ts	-	1		not-portable (type-level)	
+packages/core/test/macrostepBound.test.ts	-	5			
+packages/core/test/mapState.test.ts	15	15			
+packages/core/test/match.test.ts	13	13			
+packages/core/test/matchesStateId.test.ts	-	6			
+packages/core/test/memory.test.ts	-	8			
+packages/core/test/meta.test.ts	21	20			
+packages/core/test/microstep.test.ts	11	15			
+packages/core/test/microstep.v6.test.ts	-	5			
+packages/core/test/multiple.test.ts	10	4			
+packages/core/test/multiple.v6.test.ts	-	4			
+packages/core/test/order.test.ts	1	1			
+packages/core/test/parallel.test.ts	25	38			
+packages/core/test/parallelConformance.test.ts	-	4			
+packages/core/test/persistedSnapshot.types.test.ts	-	12		not-portable (type-level)	
+packages/core/test/persistenceConformance.v6.test.ts	-	29			
+packages/core/test/predictableExec.test.ts	17	22			
+packages/core/test/publicTypes.types.test.ts	-	1		not-portable (type-level)	
+packages/core/test/rehydration.test.ts	18	37			
+packages/core/test/rehydration.v6.test.ts	-	18			
+packages/core/test/rejections.test.ts	-	21			
+packages/core/test/resolve.test.ts	1	1			
+packages/core/test/resolve.v6.test.ts	-	1			
+packages/core/test/restoreEventless.test.ts	-	3			
+packages/core/test/restoreProxiedMachine.test.ts	-	4			
+packages/core/test/restoreTerminal.test.ts	-	4			
+packages/core/test/restored-effects.test.ts	-	7			
+packages/core/test/rivet.test.ts	-	3			
+packages/core/test/route.test.ts	13	18			
+packages/core/test/runtimeValidation.test.ts	-	27			
+packages/core/test/runtimeValidation.types.test.ts	-	6		not-portable (type-level)	
+packages/core/test/schemaContext.types.test.ts	-	3		not-portable (type-level)	
+packages/core/test/select.test.ts	6	6			
+packages/core/test/serialization.conformance.v6.test.ts	-	12			
+packages/core/test/serializationDiagnostics.test.ts	-	4			
+packages/core/test/setup.test.ts	-	6			
+packages/core/test/setupStateContracts.test.ts	-	27			
+packages/core/test/snapshotContext.test.ts	-	2			
+packages/core/test/snapshotSystemDepth.test.ts	-	8			
+packages/core/test/snapshotSystemFacilities.test.ts	-	4			
+packages/core/test/snapshotValidation.test.ts	-	6			
+packages/core/test/sourceTyping.types.test.ts	-	19		not-portable (type-level)	
+packages/core/test/spawn.test.ts	1	4			
+packages/core/test/spawn.types.test.ts	2	4		not-portable (type-level)	
+packages/core/test/spawnChild.test.ts	4	9			
+packages/core/test/staleReplacementTimer.test.ts	-	7			
+packages/core/test/state.test.ts	21	25			
+packages/core/test/stateIds.test.ts	-	17			
+packages/core/test/stateIds.types.test.ts	-	7		not-portable (type-level)	
+packages/core/test/stateIn.test.ts	9	9			
+packages/core/test/stateInput.persistence.test.ts	-	4			
+packages/core/test/stateInput.test.ts	-	54			
+packages/core/test/storageSafeKeys.test.ts	-	3			
+packages/core/test/strictTargets.types.test.ts	-	15		not-portable (type-level)	
+packages/core/test/stringTargets.test.ts	-	5			
+packages/core/test/system.test.ts	22	27			
+packages/core/test/systemOnEmitted.test.ts	-	16			
+packages/core/test/systemOnEmitted.types.test.ts	-	1		not-portable (type-level)	
+packages/core/test/systemOnRejectedEvent.test.ts	-	5			
+packages/core/test/systemTransition.test.ts	-	42			
+packages/core/test/tags.test.ts	6	6			
+packages/core/test/timeout.test.ts	-	21			
+packages/core/test/timerPersistence.docs.test.ts	-	3			
+packages/core/test/timers.persistence.test.ts	-	11			
+packages/core/test/toPromise.test.ts	6	6			
+packages/core/test/transient.test.ts	24	28			
+packages/core/test/transition.test.ts	24	119			
+packages/core/test/transitionEnqueueSelection.test.ts	-	15			
+packages/core/test/transitionFunctions.test.ts	-	4			
+packages/core/test/transitionTargets.types.test.ts	-	4		not-portable (type-level)	
+packages/core/test/trigger.test.ts	-	4			
+packages/core/test/typeHelpers.test.ts	10	15			
+packages/core/test/typeSchemas.test.ts	-	11			
+packages/core/test/typeStates.test.ts	-	1			
+packages/core/test/types.test.ts	231	261		not-portable (type-level)	
+packages/core/test/unhandledEvents.test.ts	-	12			
+packages/core/test/utils.ts	1	1			
+packages/core/test/v5ConfigDiagnostics.test.ts	-	30			
+packages/core/test/v6.test.ts	-	4			
+packages/core/test/versionRequiresId.test.ts	-	4			
+packages/core/test/versioning.test.ts	-	9			
+packages/core/test/vizTypeFriction.types.test.ts	-	2		not-portable (type-level)	
+packages/core/test/waitFor.test.ts	16	16			
+packages/core/test/waitForPredicate.test.ts	-	2			
