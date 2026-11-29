@@ -19,8 +19,6 @@ type Snapshot struct {
 	Value   any
 	Context any
 	Output  any
-	// Emitted holds the events an action emitted for the host, in order.
-	Emitted []Event
 	// Logger receives Log actions. It may be nil.
 	Logger func(string)
 
@@ -85,7 +83,6 @@ func (s *Snapshot) String() string {
 func (s *Snapshot) clone() *Snapshot {
 	next := *s
 	next.config = append([]*StateNode(nil), s.config...)
-	next.Emitted = append([]Event(nil), s.Emitted...)
 	next.raised = nil
 	next.history = make(map[*StateNode][]*StateNode, len(s.history))
 	for k, v := range s.history {

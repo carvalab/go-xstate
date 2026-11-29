@@ -71,9 +71,9 @@ func TestJSON_EffectsReachTheHost(t *testing.T) {
 	actor.GetSnapshot().Logger = func(s string) { logs = append(logs, s) }
 	actor.Start()
 	actor.Send(xs6.Event{"type": "GO"})
-	emitted := actor.GetSnapshot().Emitted
-	if len(emitted) != 1 || emitted[0]["type"] != "PING" {
-		t.Fatalf("emitted = %v, want one PING", emitted)
+	effects := actor.GetSnapshot().DescribedEffects()
+	if len(effects) != 1 || effects[0]["type"] != "PING" || effects[0]["kind"] != "emit" {
+		t.Fatalf("effects = %v, want one emit of PING", effects)
 	}
 	if len(logs) != 1 || logs[0] != "went" {
 		t.Fatalf("logs = %v", logs)

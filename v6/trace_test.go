@@ -27,6 +27,7 @@ type oracle struct {
 				Context any    `json:"context"`
 				Status  string `json:"status"`
 			} `json:"snapshot"`
+			Effects []map[string]any `json:"effects"`
 		} `json:"trace"`
 	} `json:"result"`
 }
@@ -35,13 +36,15 @@ type step struct {
 	Value   any
 	Context any
 	Status  string
+	// Effects is the v6 descriptor of every effect the step produced.
+	Effects []map[string]any
 }
 
 // TestFixtureVersion keeps the recorded oracle and the ported pin in step. A
 // moved pin without re-recorded traces fails here first.
 func TestFixtureVersion(t *testing.T) {
 	dir := filepath.Join("..", "xstate", "testdata", "v6")
-	for _, name := range []string{"toggle", "parallel", "counter", "raise", "always", "done-event", "history", "multi-target"} {
+	for _, name := range []string{"toggle", "parallel", "counter", "raise", "always", "done-event", "history", "multi-target", "terminate", "emit"} {
 		_, version := readOracle(t, dir, name)
 		if version != xs6.XStateVersion {
 			t.Fatalf("%s.trace.json is from xstate %s, but this package ports %s", name, version, xs6.XStateVersion)
@@ -54,6 +57,7 @@ func TestOracleTraces(t *testing.T) {
 	for _, name := range []string{
 		"toggle", "parallel", "counter",
 		"raise", "always", "done-event", "history", "multi-target",
+		"terminate", "emit",
 	} {
 		t.Run(name, func(t *testing.T) {
 			want, version := readOracle(t, dir, name)
@@ -87,7 +91,13 @@ func runTrace(t *testing.T, dir, name string) []step {
 }
 
 func snapshotStep(s *xs6.Snapshot) step {
-	return step{Value: normalize(s.Value), Context: normalize(s.Context), Status: s.Status}
+	effects := make([]map[string]any, 0, len(s.Effects()))
+	for _, effect := range s.DescribedEffects() {
+		if v, ok := normalize(effect).(map[string]any); ok {
+			effects = append(effects, v)
+		}
+	}
+	return step{Value: normalize(s.Value), Context: normalize(s.Context), Status: s.Status, Effects: effects}
 }
 
 // normalize moves both sides into one value space: JSON numbers decode to float64.
@@ -115,7 +125,13 @@ func readOracle(t *testing.T, dir, name string) ([]step, string) {
 	}
 	out := make([]step, 0, len(o.Result.Trace))
 	for _, s := range o.Result.Trace {
-		out = append(out, step{Value: normalize(s.Snapshot.Value), Context: normalize(s.Snapshot.Context), Status: s.Snapshot.Status})
+		effects := make([]map[string]any, 0, len(s.Effects))
+		for _, effect := range s.Effects {
+			if v, ok := normalize(effect).(map[string]any); ok {
+				effects = append(effects, v)
+			}
+		}
+		out = append(out, step{Value: normalize(s.Snapshot.Value), Context: normalize(s.Snapshot.Context), Status: s.Snapshot.Status, Effects: effects})
 	}
 	return out, o.XStateVersion
 }
@@ -134,7 +150,7 @@ func read(t *testing.T, path string, out any) {
 func journal(steps []step) string {
 	s := ""
 	for i, st := range steps {
-		s += fmt.Sprintf("%d %v %v %s\n", i, st.Value, st.Context, st.Status)
+		s += fmt.Sprintf("%d %v %v %s %v\n", i, st.Value, st.Context, st.Status, st.Effects)
 	}
 	return s
 }

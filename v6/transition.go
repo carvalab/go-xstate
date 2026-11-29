@@ -32,6 +32,8 @@ func (m *Machine) newSnapshot() *Snapshot {
 // nothing changed, so a subscriber is not called for a no-op.
 func (m *Machine) run(s *Snapshot, event Event) *Snapshot {
 	next := s.clone()
+	// A snapshot carries only the effects of the step that produced it.
+	next.effects = nil
 	changed := false
 	if event != nil {
 		changed = m.microstep(next, event)
@@ -61,6 +63,9 @@ func (m *Machine) run(s *Snapshot, event Event) *Snapshot {
 		next.Status = StatusDone
 		if output != nil {
 			next.Output = output
+		}
+		if next.Status != s.Status || s.Status != StatusDone {
+			next.effects = append(next.effects, TerminateEffect())
 		}
 	}
 	if !changed {

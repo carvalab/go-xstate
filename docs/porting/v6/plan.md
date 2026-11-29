@@ -19,7 +19,7 @@ Status: rungs 1 to 3 of the ladder are in. Go 1.27 is the floor in both modules,
 | property test with shrinking (`§xstate/test` `propertyTest`) | `Property`, 1 test |
 | differential verify (codemod `baseline`/`verify`) | `TestDifferentialVerify`, 3 matched, 5 explained |
 | pin marker and move tooling | `v6/version.go`, `scripts/v6-pin.sh` |
-| async settlement contract (effects, `Settle`, `WaitFor`) | 6 tests in `v6/effect_test.go` |
+| async settlement contract and effect descriptors | 6 tests, plus `terminate` and `emit` traces |
 
 Not written, and what carries each one:
 
@@ -437,10 +437,63 @@ For rung 6, the same rule carries the rest:
 | delays and `after` | an effect that waits on the clock, never on wall time |
 | tests | no sleep: `Settle`, or a simulated clock that the effect waits on |
 
-Not done: effect *descriptors* for the trace. v6 returns `[snapshot, effects]` with
-effects the CLI can print, and the oracle traces carry an `effects` array per step.
-Making `Effect` match that shape would let the traces compare effects too, not only
-values. That is the next piece of rung 6.
+Effect *descriptors* are in. `Effect.Describe` produces the shape v6's
+`ExecutableEffectDescriptor` uses, `{"type": …, "kind": …}` plus `params` and `event`
+when present, and two new fixtures prove it against the CLI: `terminate` reaches a
+top-level final state, which v6 reports as `{"type":"@xstate.terminate","kind":"builtin"}`,
+and `emit` reports `{"type":"PING","kind":"emit","params":{"n":1},"event":{…}}`.
+Both match. The trace comparison now covers effects as well as value, context, and
+status, over 10 fixtures.
+
+What a snapshot carries: only the effects of the step that produced it, so the trace
+reads one step at a time. The actor starts each effect once, even though the
+descriptor stays on the snapshot.
+
+Async effects cannot be checked against the CLI, and that is a property of the
+tool, not a gap we can close: a data-only machine with an `invoke` is refused with
+`Missing actor source "work"`, so the simulator never lists a start or stop effect
+for actor logic. What it can check, and did, is the shape. v6's
+`describeExecutableEffect` gives a custom effect `{kind: 'action', type, params}`,
+and `Async` produces exactly that, so the vocabulary is v6's even though the
+payload is ours.
+
+Two serializers, not one, and v6 ships both on purpose:
+
+| Serializer | Where | Emit effect | Terminate effect | Custom effect |
+| --- | --- | --- | --- | --- |
+| `effectView`, the CLI's trace view | `bin/agent.js:81` | `{type, kind, params, event}` | `{type, kind}` | `{type, kind}` |
+| `describeExecutableEffect`, for hosts | `effectDescriptor.ts:134` | `{kind, type, source, event}` | `{kind, type}` | `{kind, type, params}` |
+
+The first is what the fixtures hold, so `Effect.Describe` follows it. The second is
+the durable shape a host journals, and `Async` follows its `action` case because a
+host effect never appears in a trace. These are not two answers to one question;
+they are two outputs for two consumers, and the file and line for each is written
+here so a reader can check both.
+
+What invoke will have to match, when rung 6 lands, is `{kind: 'builtin', type,
+source?, actor?, id?, input?}` for `@xstate.start`, `@xstate.stop`, `@xstate.spawn`,
+`@xstate.raise`, and `@xstate.cancel`.
+
+No trace can confirm those, and that is structural, not an oversight: the CLI calls
+`core.machineFromJSON(definition)` with no sources (`bin/agent.js:57`), so an
+`invoke` is refused with `Missing actor source "<src>"` (`dist/xstate.cjs.js:699`)
+before any snapshot exists.
+
+So the risk is handled where it can be, at the pin move. `scripts/v6-pin.sh` now
+diffs the descriptor vocabulary of `effectDescriptor.ts` between the old and the new
+commit and prints either `unchanged` or the added and removed `@xstate.*` names and
+kinds:
+
+```
+effect descriptor vocabulary (effectDescriptor.ts):
+  unchanged                    # beta.5 -> beta.6, checked
+```
+
+A rename shows up as a diff line with a one-line instruction to copy the new field
+into `v6/effect.go`, which is the earliest automatic signal possible. It was tested
+by simulating a rename: `@xstate.terminate` to `@xstate.halt` produces a visible
+diff. What remains unverifiable is the *shape* of those descriptors, which only a
+human comparing against the pinned source can confirm.
 
 ## 6. The vertical slice, and what it proved
 

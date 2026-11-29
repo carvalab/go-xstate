@@ -20,6 +20,9 @@ type Actor struct {
 	pending     []Event
 	outstanding int
 	wake        chan struct{}
+	// effectsStartedFor is the snapshot whose effects already started, so each
+	// effect starts once while the snapshot keeps its descriptors for a trace.
+	effectsStartedFor *Snapshot
 }
 
 // CreateActor runs the initial transition and returns the actor in its first

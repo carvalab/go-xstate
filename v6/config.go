@@ -7,6 +7,12 @@
 //
 // The engine internals are not generic, as in the v5 port. A typed surface can
 // wrap them later without changing this core.
+//
+// Async work follows one rule, written down in effect.go: a transition never waits
+// for an effect, and an effect's completion is an event delivered by Settle or
+// WaitFor, never inside the call that started it. A host that only calls Send sees
+// a completion one call later, which is the shape a JavaScript host sees too,
+// because its microtask runs after the current call returns.
 package xstate
 
 // Event is a dynamic event, mirroring `{ type: 'FOO', ...payload }` in JS.
@@ -142,10 +148,10 @@ func Raise(event Event) Action {
 	}
 }
 
-// Emit records an event for the host. v6's enq.emit.
+// Emit records an emitted event as a descriptor, the way v6's enq.emit does.
 func Emit(event Event) Action {
 	return func(s *Snapshot, _ Event) {
-		s.Emitted = append(s.Emitted, event)
+		s.effects = append(s.effects, EmitEffect(event))
 	}
 }
 

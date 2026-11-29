@@ -23,33 +23,80 @@ import (
 // approximates the JavaScript microtask order with a one-millisecond window, and
 // that window is lost on a loaded machine.
 type Effect struct {
-	// Kind names the effect for a trace: "async", "delay", "emit", "sendTo".
+	// Type is the effect's name in a trace: "@xstate.terminate", "@xstate.raise",
+	// or the emitted event's type, as v6 writes it.
+	Type string
+	// Kind is "builtin", "emit", or "async", matching v6's kind field.
 	Kind string
+	// Event is the payload when the effect carries one.
+	Event Event
+	// Params is the emitted event without its type, which is what v6 puts in a
+	// descriptor's params.
+	Params map[string]any
 	// Run starts the work and returns the event that completes it. It must not
-	// touch the actor.
+	// touch the actor. Nil means the effect is data only.
 	Run func(ctx context.Context) (Event, error)
 }
 
-// Describe renders the effect for a log or a test failure.
-func (e Effect) Describe() string {
-	if e.Kind == "" {
-		return "effect"
+// Describe renders the effect the way v6's ExecutableEffectDescriptor does, so a
+// recorded trace and this engine compare the same shape:
+//
+//	{"type": "PING", "kind": "emit", "params": {"n": 1}, "event": {"type": "PING", "n": 1}}
+//	{"type": "@xstate.terminate", "kind": "builtin"}
+func (e Effect) Describe() map[string]any {
+	out := map[string]any{"type": e.Type, "kind": e.Kind}
+	if len(e.Params) > 0 {
+		out["params"] = e.Params
 	}
-	return e.Kind
+	if e.Event != nil {
+		out["event"] = map[string]any(e.Event)
+	}
+	return out
 }
 
-// Effects returns the effects started by the current snapshot, in order.
+// Effects returns the effects this snapshot produced, in order. They stay on the
+// snapshot after the actor starts them, so a trace can describe the step.
 func (s *Snapshot) Effects() []Effect { return append([]Effect(nil), s.effects...) }
+
+// DescribedEffects renders this snapshot's effects as v6 descriptors.
+func (s *Snapshot) DescribedEffects() []map[string]any {
+	out := make([]map[string]any, 0, len(s.effects))
+	for _, effect := range s.effects {
+		out = append(out, effect.Describe())
+	}
+	return out
+}
+
+// EmitEffect describes an emitted event, the shape v6 reports for enq.emit.
+func EmitEffect(event Event) Effect {
+	params := map[string]any{}
+	for k, v := range event {
+		if k == "type" {
+			continue
+		}
+		params[k] = v
+	}
+	return Effect{Type: event.EventType(), Kind: "emit", Event: event, Params: params}
+}
+
+// TerminateEffect is what v6 reports when a top-level final state is reached.
+func TerminateEffect() Effect {
+	return Effect{Type: "@xstate.terminate", Kind: "builtin"}
+}
 
 // Async returns an action that starts fn when it runs. The event fn returns is
 // delivered at the next call boundary. An error is delivered as an
 // "xstate.error" event with the message under "error".
-func Async(kind string, fn func(ctx context.Context) (Event, error)) Action {
-	if kind == "" {
-		kind = "async"
+//
+// Its descriptor is the one v6 gives a custom effect: kind "action", the name as
+// type, and params. A host effect is not a machine effect, so there is no source
+// and no event in it.
+func Async(name string, fn func(ctx context.Context) (Event, error)) Action {
+	if name == "" {
+		name = "action"
 	}
 	return func(s *Snapshot, _ Event) {
-		s.effects = append(s.effects, Effect{Kind: kind, Run: fn})
+		s.effects = append(s.effects, Effect{Type: name, Kind: "action", Run: fn})
 	}
 }
 
@@ -64,12 +111,11 @@ var ErrSettled = errors.New("xstate: the actor did not settle in time")
 // startEffects starts every effect the snapshot carries and clears the list, so
 // each effect starts once.
 func (a *Actor) startEffects() {
-	effects := a.snapshot.effects
-	if len(effects) == 0 {
-		return
+	if a.snapshot == a.effectsStartedFor {
+		return // this snapshot's effects already started
 	}
-	a.snapshot.effects = nil
-	for _, effect := range effects {
+	a.effectsStartedFor = a.snapshot
+	for _, effect := range a.snapshot.effects {
 		if effect.Run == nil {
 			continue
 		}

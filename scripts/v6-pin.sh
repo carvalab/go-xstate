@@ -63,7 +63,22 @@ if [ -d "$clone" ]; then
       awk -F'\t' '{a+=$1; r+=$2; n++} END {printf "  packages/core/test  %d files, +%d/-%d\n", n, a, r}'
     echo "  changed sources:"
     git -C "$clone" diff --numstat "$old_commit" "$new_commit" -- packages/core/src |
-      sort -k1 -rn | head -8 | awk -F'\t' '{printf "    %-38s +%s/-%s\n", $3, $1, $2}'
+      sort -k1 -rn | head -8 | awk -F'\t' '{printf "    %-38s +%s/-%s\n", $3, $1, $2}
+    # A trace can never cover a start or stop effect: the CLI calls
+    # machineFromJSON(definition) with no sources, so an invoke is refused. The
+    # descriptor vocabulary is therefore checked here, at every pin move.
+    echo
+    echo "effect descriptor vocabulary (effectDescriptor.ts):"
+    vocabulary() {
+      git -C "$clone" show "$1:packages/core/src/effectDescriptor.ts" |
+        grep -oE "'@xstate\.[a-zA-Z]+'|kind: '[a-z]+'" | sort -u
+    }
+    if diff <(vocabulary "$old_commit") <(vocabulary "$new_commit") >/tmp/v6-vocab.diff; then
+      echo "  unchanged"
+    else
+      sed 's/^/  /' /tmp/v6-vocab.diff
+      echo "  ^ copy any renamed or new descriptor field by field into v6/effect.go"
+    fi'
   else
     echo "warning: $new_commit is not in $clone; fetch the tag first" >&2
   fi

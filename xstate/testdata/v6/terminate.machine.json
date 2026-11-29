@@ -1,0 +1,1 @@
+{ "id": "t", "initial": "a", "states": { "a": { "on": { "GO": { "target": "b" } } }, "b": { "type": "final" } } }

@@ -1,0 +1,1 @@
+{ "id": "e", "initial": "idle", "states": { "idle": { "on": { "GO": { "target": "idle", "actions": [{ "type": "@xstate.emit", "event": { "type": "PING", "n": 1 } }] } } } } }

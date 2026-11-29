@@ -3,6 +3,8 @@ package xstate_test
 import (
 	"context"
 	"errors"
+	"reflect"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -52,10 +54,16 @@ func TestAsync_ImmediateEffectDoesNotChangeSnapshotInSend(t *testing.T) {
 
 // JS: (Go-only) Settle delivers the completion and waits for the work
 func TestAsync_SettleDelivers(t *testing.T) {
-	actor := xs6.CreateActor(asyncMachine(instantDone())).Start()
+	var runs atomic.Int32
+	action := xs6.Async("fetch", func(context.Context) (xs6.Event, error) {
+		runs.Add(1)
+		return xs6.Event{"type": "DONE"}, nil
+	})
+	actor := xs6.CreateActor(asyncMachine(action)).Start()
 	defer actor.Stop()
 	actor.Send(xs6.Event{"type": "GO"})
-	if got := actor.GetSnapshot().Value; got != "working" {
+	started := actor.GetSnapshot()
+	if got := started.Value; got != "working" {
 		t.Fatalf("value = %v, want working", got)
 	}
 	if err := actor.Settle(context.Background()); err != nil {
@@ -64,8 +72,24 @@ func TestAsync_SettleDelivers(t *testing.T) {
 	if got := actor.GetSnapshot().Value; got != "done" {
 		t.Fatalf("value = %v after Settle, want done", got)
 	}
-	if len(actor.GetSnapshot().Effects()) != 0 {
-		t.Fatalf("effects still listed after they started: %v", actor.GetSnapshot().Effects())
+	// The step that started the effect carries its descriptor; the next one does not.
+	effects := started.Effects()
+	if len(effects) != 1 || effects[0].Kind != "action" || effects[0].Type != "fetch" {
+		t.Fatalf("effects on the starting step = %v, want one action fetch", effects)
+	}
+	// The descriptor is the one v6 gives a custom effect.
+	described := started.DescribedEffects()
+	if len(described) != 1 || described[0]["kind"] != "action" || described[0]["type"] != "fetch" {
+		t.Fatalf("described = %v, want {kind: action, type: fetch}", described)
+	}
+	if later := actor.GetSnapshot().Effects(); len(later) != 0 {
+		t.Fatalf("effects on the next step = %v, want none", later)
+	}
+	if err := actor.Settle(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	if got := runs.Load(); got != 1 {
+		t.Fatalf("the effect ran %d times, want 1", got)
 	}
 }
 
@@ -132,5 +156,43 @@ func TestAsync_SettleHonoursContext(t *testing.T) {
 	err := actor.Settle(ctx)
 	if !errors.Is(err, xs6.ErrSettled) {
 		t.Fatalf("err = %v, want ErrSettled", err)
+	}
+}
+
+// TestEffectDescriptors pins our descriptor shapes and names the v6 line each one
+// follows. Two serializers exist upstream: the CLI's trace view (bin/agent.js:81)
+// and describeExecutableEffect for hosts (effectDescriptor.ts:134).
+func TestEffectDescriptors(t *testing.T) {
+	emit := xs6.EmitEffect(xs6.Event{"type": "PING", "n": 1})
+	custom := xs6.Effect{Type: "fetch", Kind: "action"}
+	cases := []struct {
+		name   string
+		got    map[string]any
+		want   map[string]any
+		source string
+	}{
+		{
+			name:   "emit",
+			got:    emit.Describe(),
+			want:   map[string]any{"type": "PING", "kind": "emit", "params": map[string]any{"n": 1}, "event": map[string]any{"type": "PING", "n": 1}},
+			source: "bin/agent.js:81 effectView, confirmed by the emit fixture",
+		},
+		{
+			name:   "terminate",
+			got:    xs6.TerminateEffect().Describe(),
+			want:   map[string]any{"type": "@xstate.terminate", "kind": "builtin"},
+			source: "bin/agent.js:81 effectView, confirmed by the terminate fixture",
+		},
+		{
+			name:   "custom action",
+			got:    custom.Describe(),
+			want:   map[string]any{"type": "fetch", "kind": "action"},
+			source: "effectDescriptor.ts:137, describeExecutableEffect action case",
+		},
+	}
+	for _, tc := range cases {
+		if !reflect.DeepEqual(tc.got, tc.want) {
+			t.Errorf("%s: got %v, want %v (from %s)", tc.name, tc.got, tc.want, tc.source)
+		}
 	}
 }
