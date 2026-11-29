@@ -33,6 +33,10 @@ type Snapshot struct {
 	// effects are the effects this snapshot started, cleared by the actor when
 	// it starts them.
 	effects []Effect
+	// lastSource and lastTargets describe the transition that produced this
+	// snapshot, for live inspection.
+	lastSource  string
+	lastTargets []string
 }
 
 // Matches reports whether the value matches this snapshot, partially: "a"

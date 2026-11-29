@@ -113,7 +113,9 @@ for machine in "$root"/xstate/testdata/v6/*.machine.json; do
   name=$(basename "$machine" .machine.json)
   node "$pkg_dir/bin/xstate.js" simulate "$machine" "$root/xstate/testdata/v6/$name.events.json" \
     > "$root/xstate/testdata/v6/$name.trace.json"
-  echo "  $name"
+  node "$pkg_dir/bin/xstate.js" inspect "$machine" \
+    > "$root/xstate/testdata/v6/$name.inspect.json"
+  echo "  $name (trace + graph)"
 done
 
 # 4. rewrite the ledger from the pinned test counts

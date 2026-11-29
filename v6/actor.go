@@ -11,6 +11,7 @@ type Actor struct {
 	machine  *Machine
 	snapshot *Snapshot
 	subs     []func(*Snapshot)
+	sinks    []Sink
 	started  bool
 	stopped  bool
 
@@ -65,8 +66,11 @@ func (a *Actor) Send(event Event) {
 	// Completions from earlier calls are earlier events: deliver them first, then
 	// this event. The call itself never waits for an effect.
 	a.deliverPending()
-	a.commit(a.machine.run(a.snapshot, event))
+	handled := a.commit(a.machine.run(a.snapshot, event))
 	a.startEffects()
+	if len(a.sinks) > 0 {
+		a.report(a.transitionEvent(event, handled))
+	}
 }
 
 // GetSnapshot returns the current snapshot.

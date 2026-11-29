@@ -81,7 +81,12 @@ func (m *Machine) microstep(s *Snapshot, event Event) bool {
 		return false
 	}
 	sort.SliceStable(selected, func(i, j int) bool { return pathOf(selected[i].source) < pathOf(selected[j].source) })
+	s.lastSource = selected[0].source.id
+	s.lastTargets = nil
 	for _, sel := range selected {
+		for _, target := range m.resolveAll(sel.source, sel.t) {
+			s.lastTargets = append(s.lastTargets, target.id)
+		}
 		m.applyOne(s, sel, event)
 	}
 	s.Value = m.value(s.config)

@@ -20,6 +20,7 @@ Status: rungs 1 to 3 of the ladder are in. Go 1.27 is the floor in both modules,
 | differential verify (codemod `baseline`/`verify`) | `TestDifferentialVerify`, 3 matched, 5 explained |
 | pin marker and move tooling | `v6/version.go`, `scripts/v6-pin.sh` |
 | async settlement contract and effect descriptors | 6 tests, plus `terminate` and `emit` traces |
+| inspected graph equal to the CLI, Mermaid and DOT renderers, live inspection events | 10 recorded graphs, 4 renderer and observer tests |
 
 Not written, and what carries each one:
 
@@ -494,6 +495,49 @@ into `v6/effect.go`, which is the earliest automatic signal possible. It was tes
 by simulating a rename: `@xstate.terminate` to `@xstate.halt` produces a visible
 diff. What remains unverifiable is the *shape* of those descriptors, which only a
 human comparing against the pinned source can confirm.
+
+## 5d. Visualization: the graph is the contract, not the picture
+
+What exists at the pin, checked rather than assumed:
+
+| Option | Consumes | Live or static | Note |
+| --- | --- | --- | --- |
+| `xstate inspect` | a machine definition | static JSON | ships in the CLI: nodes, edges, labels, `analysis` |
+| Stately viewer (`@statelyai/sdk/inspect` 0.53.1) | `@xstate.actor` and `@xstate.transition` | live | relay `wss://sky.stately.ai`, no key, viewer URL; protocol is internal |
+| Mermaid `stateDiagram-v2` | text | static | renders on GitHub and in docs, no binary |
+| Graphviz DOT | text | static | `dot -Tsvg` |
+| `state-machine-cat` 15 | smcat, JSON, or SCXML | static | exports svg, dot, png, pdf |
+| `@statelyai/inspect` 0.7.2 | v5 events | live | legacy, not used |
+
+Decisions: the graph is checked first, then drawn; our graph equals the CLI's;
+Mermaid first, DOT from the same data to prove the renderer is swappable; live
+events are emitted but the relay is deferred.
+
+What is in:
+
+- `Machine.Inspect` returns the CLI's graph shape, including the rule that a
+  transition carrying actions is a function whose destination cannot be resolved
+  statically: it gets no edge and one `dynamic-target` diagnostic, bubbled up to
+  its parents. `TestInspectGraph` compares all 10 fixtures with the recorded
+  `xstate inspect` output.
+- `Mermaid` and `DOT` are pure functions of that graph. `docs/porting/v6/diagrams/`
+  holds the Mermaid for `toggle` and `parallel`, and a test fails when the engine
+  and the committed diagram disagree.
+- `v6-viz -machine m.json -format json|mermaid|dot`.
+- `Actor.Observe(sink)` emits the two documented event types, `@xstate.actor` once
+  and `@xstate.transition` per send, including a send nothing handled. `Sink` is
+  the seam a relay client implements; a panicking sink cannot stop the actor.
+
+Two fields cannot match the CLI, both because Go maps do not keep JSON key order
+while the CLI does: sibling order inside `children`, and `transitionId`, whose
+index counts a node's transitions in declaration order. The test sorts siblings and
+drops `transitionId`, and says so. Fixing it properly needs an ordered JSON parser
+for `states` and `on`, which is a separate change.
+
+Deferred, with the reason recorded: the relay. `@statelyai/sdk` speaks an internal
+protocol over `wss://sky.stately.ai`; adopting it before it is documented would
+make a beta SDK the source of truth for a viewer. `Actor.Observe` is where it plugs
+in when that changes.
 
 ## 6. The vertical slice, and what it proved
 
