@@ -125,6 +125,12 @@ Known gaps at the pin, from the shipped docs:
 - The shipped CLI is data-only: it validates and simulates definitions, and it executes
   no effects. `@code` expressions need an evaluator, so the CLI cannot run them either.
 
+What each gap means here. The JSON gaps limit the oracle and the port in the same way:
+a machine that uses them cannot be traced, so it is out of scope for a trace comparison,
+not broken. The narrower `xstate/fsm` surface is a subpath this repo has not ported, and
+it is small enough (15 public exports) to be its own rung. The experimental marks say
+which parts of the pin can change, which is why every claim here names a commit.
+
 Beta.6 adds one runtime concept the guide does not cover yet: `reject`. It is part of
 the transition arguments (`stateUtils.ts` passes `reject` next to `context`, `event`,
 and `input`), a transition function returns `{ reject: [event, ...] }`, and a rejecting
@@ -364,6 +370,9 @@ Each PR is small, green, and reviewable alone. Sizes are changed lines.
 | 8 | `feat(xstate6): persisted snapshot format and versions` | §20 suites translated | 300 |
 | 9 | `feat(xstate6): select, trigger, generic methods` | §6, §22 suites translated | 200 |
 | 10 | `feat(xstate6): durable timers, hot swap, route states` | §14, §19, §23, §25 suites translated | 400 |
+| 11 | `feat(xstate6): path-based conformance runner` (`@xstate/test` `testPaths`) | every graph path runs against a SUT adapter | 300 |
+| 12 | `feat(xstate6): property test with shrinking` | a failing sequence shrinks to a minimal one | 250 |
+| 13 | `feat(xstate6): differential verify as a command` | the check now in `verify_test.go`, usable on any machine file | 150 |
 
 Two rules for the ladder: no PR touches `xstate/`, and no PR raises the
 compatibility claim without a ledger row.
@@ -388,6 +397,43 @@ The check: a Go test that reads the ledger and the pinned file list, and fails w
 upstream test file has no row, when a row says `ported` and the named Go test file does
 not exist, or when the totals in the file disagree with the pinned counts. The pinned
 counts live in the test as constants with the commit hash.
+
+## 8b. The two packages beside core
+
+Both ship for v6: `@xstate/test` 2.0.0-beta.4 (peer `xstate@beta`) and `@xstate/codemod`
+0.1.0-beta.3 (dependencies `xstate` and `xstate5`). They answer different questions, and
+only one of them translates to Go as it is.
+
+### `@xstate/test`
+
+`testPaths()` walks the machine graph and runs every path against a system under test.
+`propertyTest()` generates random sequences with fast-check and shrinks a failure to a
+minimal counterexample. Both return a coverage object and throw the same
+`ModelTestFailureError`. Adapters exist for vitest and playwright. 147 exports, all
+experimental.
+
+| Piece | Go form | Effort |
+| --- | --- | --- |
+| `testPaths()` | walk the state graph (the `graph/` package already does this for v5), run each path against a `func(Event)` SUT, compare `value` and `context` | M, about 300 lines |
+| coverage | a struct with the states and transitions a run reached, plus a threshold assertion | S |
+| `propertyTest()` and shrinking | `math/rand` with a fixed seed, then shrink by deleting events while the failure holds | M, about 250 lines |
+| vitest and playwright adapters | not ported: Go has `testing`, and playwright drives a browser | none |
+
+Why port it: the port's own conformance needs it. 2,254 runtime tests are the floor, and
+path walking finds sequences nobody wrote a test for.
+
+### The codemod
+
+Two halves. `migrate` rewrites v5 TypeScript source with ts-morph, which has no Go
+equivalent worth writing. `baseline` records a v5 behavior trace, `verify` replays it
+against the migrated module and reports every difference. That half is this port's
+missing verification piece, and it is now in: `xstate6/verify_test.go` runs the same
+definition on `xstate/` and `xstate6/` and fails on any difference that is not in a
+recorded list. Today it reports 3 fixtures matching, 5 differing for a recorded reason,
+0 unexplained.
+
+A `migrate` for Go (v5 calls to v6 calls, through `go/ast`) is a product decision, not a
+port task. It pays off only when v6 is stable and users have v5 code to move.
 
 ## 9. Risks
 

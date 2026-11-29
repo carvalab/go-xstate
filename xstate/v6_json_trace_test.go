@@ -8,6 +8,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/nguyenvanduocit/go-xstate/internal/v5json"
 	xs "github.com/nguyenvanduocit/go-xstate/xstate"
 )
 
@@ -73,7 +74,7 @@ func goTrace(t *testing.T, dir, name string) []traceStep {
 	// shortcut: json.go still reads only the v5 toJSON vocabulary (array
 	// transitions, array targets, no serialized actions). This adapter is the
 	// size of that gap; drop it when json.go learns the v6 shape.
-	machine := xs.CreateMachineFromJSON(v5JSONShape(config))
+	machine := xs.CreateMachineFromJSON(v5json.Shape(config))
 	actor := xs.CreateActor(machine).Start()
 	defer actor.Stop()
 
@@ -83,55 +84,6 @@ func goTrace(t *testing.T, dir, name string) []traceStep {
 		steps = append(steps, snapshotStep(actor.GetSnapshot()))
 	}
 	return steps
-}
-
-// v5JSONShape rewrites the v6 authoring JSON into the shape json.go accepts.
-// Only the transition wrapper changes: object to array, string target to array.
-func v5JSONShape(config map[string]any) map[string]any {
-	out := map[string]any{}
-	for k, v := range config {
-		out[k] = v
-	}
-	if states, ok := config["states"].(map[string]any); ok {
-		converted := map[string]any{}
-		for key, raw := range states {
-			state, ok := raw.(map[string]any)
-			if !ok {
-				converted[key] = raw
-				continue
-			}
-			converted[key] = v5JSONShape(state)
-		}
-		out["states"] = converted
-	}
-	if on, ok := config["on"].(map[string]any); ok {
-		transitions := map[string]any{}
-		for desc, raw := range on {
-			transitions[desc] = v5TransitionList(raw)
-		}
-		out["on"] = transitions
-	}
-	return out
-}
-
-func v5TransitionList(raw any) []any {
-	items, ok := raw.([]any)
-	if !ok {
-		items = []any{raw}
-	}
-	out := make([]any, 0, len(items))
-	for _, item := range items {
-		t, _ := item.(map[string]any)
-		converted := map[string]any{}
-		for k, v := range t {
-			converted[k] = v
-		}
-		if target, ok := t["target"].(string); ok {
-			converted["target"] = []any{target}
-		}
-		out = append(out, converted)
-	}
-	return out
 }
 
 func snapshotStep(s *xs.MachineSnapshot[any]) traceStep {
