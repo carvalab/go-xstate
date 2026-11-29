@@ -160,6 +160,7 @@ func (a *Actor) startEffects() {
 			// A child actor runs on its own; the parent does not wait for it, it gets
 			// an event when the child finishes.
 			effect.Spawn(a)
+			a.refreshChildren()
 			continue
 		}
 		if effect.Run == nil {
@@ -230,6 +231,15 @@ func (a *Actor) commit(next *Snapshot) bool {
 	}
 	next.sendTo = a.SendTo
 	next.stopChild = a.stopChild
+	a.mu.Lock()
+	next.Children = nil
+	if len(a.children) > 0 {
+		next.Children = make(map[string]*Actor, len(a.children))
+		for id, ref := range a.children {
+			next.Children[id] = ref.actor
+		}
+	}
+	a.mu.Unlock()
 	a.snapshot = next
 	a.cancelInactiveOwners()
 	for _, fn := range a.subs {

@@ -52,6 +52,9 @@ func (a *Actor) watchChild(id string, child *Actor) {
 			event = Event{"type": errorEvent(id), "error": snapshot.Error}
 		}
 		a.mu.Lock()
+		// The child is gone once its completion is delivered, so it leaves the
+		// snapshot's children with it.
+		delete(a.children, id)
 		if !a.stopped {
 			a.pending = append(a.pending, event)
 		}
@@ -64,6 +67,22 @@ func (a *Actor) watchChild(id string, child *Actor) {
 type childRef struct {
 	actor *Actor
 	owner string
+}
+
+// refreshChildren mirrors the running children onto the current snapshot, as v6
+// keeps snapshot.children in step with the actors it started.
+func (a *Actor) refreshChildren() {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	if len(a.children) == 0 {
+		a.snapshot.Children = nil
+		return
+	}
+	out := make(map[string]*Actor, len(a.children))
+	for id, ref := range a.children {
+		out[id] = ref.actor
+	}
+	a.snapshot.Children = out
 }
 
 // children returns a copy of the running children, for a host that inspects them.

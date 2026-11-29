@@ -21,6 +21,10 @@ type Snapshot struct {
 	Output  any
 	// Error carries why an actor stopped with StatusError.
 	Error any
+	// Children holds the running children, as v6 exposes snapshot.children. A
+	// child is removed once its done or error event is delivered, which is the v6
+	// rule from section 30.
+	Children map[string]*Actor
 	// Logger receives Log actions. It may be nil.
 	Logger func(string)
 

@@ -72,6 +72,7 @@ func (a *Actor) Start() *Actor {
 	}
 	a.started = true
 	a.startEffects()
+	a.refreshChildren()
 	return a
 }
 

@@ -24,7 +24,9 @@ Status: rungs 1 to 3 of the ladder are in. Go 1.27 is the floor in both modules,
 | the ledger check | `TestLedgerAccountsForEveryUpstreamTest` fails on a missing row, a stale Go path, or a wrong total |
 | conformance corpus | 15 machines, 95 event sequences, every step compared with the CLI by `TestCorpusConformance` |
 | child actors: invoke a machine, `SendTo`, stop on exit, output to the parent | 4 tests |
-| deep history and choice states | 2 tests |
+| deep history and choice states (a `Choice` function, as v6 requires) | 3 tests |
+| `xstate/fsm` subpath: `createFSM`, `initialState`, `transition` | `v6/fsm`, 5 tests |
+| `snapshot.children` in step with the running children | 1 test |
 | persistence refuses a snapshot with running children | 1 test, with the reason in the error |
 
 Child actors run through the same effect queue as async logic: a machine named in

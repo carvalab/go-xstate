@@ -153,3 +153,27 @@ func TestPersist_RefusesRunningChildren(t *testing.T) {
 		t.Fatal("restoring a snapshot with running children must be refused")
 	}
 }
+
+// JS: (Go-only) snapshot.Children lists a running child and drops it when it
+// finishes, which is v6's rule from section 30
+func TestChild_AppearsInSnapshotChildren(t *testing.T) {
+	waiting := xs6.CreateMachine(xs6.Config{
+		ID:      "job",
+		Initial: "running",
+		States:  []xs6.StateConfig{{Key: "running", On: xs6.Transitions{{Event: "FINISH", Target: "done"}}}, {Key: "done", Type: "final"}},
+	})
+	parent, _ := parentMachine(t, xs6.Transitions{{Target: "finished"}}, waiting)
+	actor := xs6.CreateActor(parent).Start()
+	defer actor.Stop()
+
+	if got := actor.GetSnapshot().Children["job"]; got == nil {
+		t.Fatalf("snapshot children = %v, want the running child", actor.GetSnapshot().Children)
+	}
+	actor.SendTo("job", xs6.Event{"type": "FINISH"})
+	if err := actor.Settle(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	if got := actor.GetSnapshot().Children["job"]; got != nil {
+		t.Fatal("a finished child must leave snapshot.children")
+	}
+}
