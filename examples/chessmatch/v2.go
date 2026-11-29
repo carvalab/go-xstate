@@ -12,7 +12,7 @@ import (
 // V2 is the System One shape of this example.
 //
 // v1 gives the model the whole legal move list and takes one move back, with a
-// confidence. v2 asks four small questions, and ComposeV2 picks the move from
+// confidence. v2 asks four small questions, and Compose picks the move from
 // the answers plus the facts the board already holds. Each ply records both, so
 // a bad move can be traced to a judgment or to the rule.
 //
@@ -39,12 +39,12 @@ const (
 	PlanImprove = "improve"
 )
 
-// V2Questions is what the model is asked on every turn, and nothing else.
-var V2Questions = []string{QKingPressure, QForcing, QPlan}
+// Questions is what the model is asked on every turn, and nothing else.
+var Questions = []string{QKingPressure, QForcing, QPlan}
 
-// V2Facts is what code answers exactly for one position. It is recorded beside the
+// Facts is what code answers exactly for one position. It is recorded beside the
 // judgments, so a reader sees which layer contributed what.
-type V2Facts struct {
+type Facts struct {
 	InCheck          bool `json:"in_check"`
 	MateInOne        bool `json:"mate_in_one"`
 	BestCaptureValue int  `json:"best_capture_value"`
@@ -52,32 +52,32 @@ type V2Facts struct {
 	Material         int  `json:"material"`
 }
 
-// V2Decision is the move the rule chose, and which rule chose it.
-type V2Decision struct {
+// Composed is the move the rule chose, and which rule chose it.
+type Composed struct {
 	UCI   string
 	Rule  string
 	Score int
 }
 
-// ComposeV2 picks a legal move from the judgments and the position. It returns the
+// Compose picks a legal move from the judgments and the position. It returns the
 // facts it computed too, so a caller can record both layers.
 //
 // The rule never asks the model a question code can answer: checks, hanging pieces,
 // mate in one and material all come from the board.
-func ComposeV2(pos *chess.Position, judgments []systemone.Judgment) (V2Decision, V2Facts, error) {
-	if err := systemone.Answered(judgments, V2Questions); err != nil {
-		return V2Decision{}, V2Facts{}, err
+func Compose(pos *chess.Position, judgments []systemone.Judgment) (Composed, Facts, error) {
+	if err := systemone.Answered(judgments, Questions); err != nil {
+		return Composed{}, Facts{}, err
 	}
 	moves := pos.ValidMoves()
 	if len(moves) == 0 {
-		return V2Decision{}, V2Facts{}, errors.New("chessmatch: no legal moves")
+		return Composed{}, Facts{}, errors.New("chessmatch: no legal moves")
 	}
 	plan := systemone.Answer(judgments, QPlan)
 	underPressure := systemone.Yes(judgments, QKingPressure)
 	forcing := systemone.Yes(judgments, QForcing)
 	facts := computeFacts(pos, moves)
 
-	best := V2Decision{Score: math.MinInt}
+	best := Composed{Score: math.MinInt}
 	for i := range moves {
 		move := moves[i]
 		uci := square(move.S1()) + square(move.S2())
@@ -135,15 +135,15 @@ func ComposeV2(pos *chess.Position, judgments []systemone.Judgment) (V2Decision,
 			}
 		}
 		if score > best.Score || (score == best.Score && uci < best.UCI) {
-			best = V2Decision{UCI: uci, Rule: rule, Score: score}
+			best = Composed{UCI: uci, Rule: rule, Score: score}
 		}
 	}
 	return best, facts, nil
 }
 
 // computeFacts answers what code can answer exactly. None of it reaches the model.
-func computeFacts(pos *chess.Position, moves []chess.Move) V2Facts {
-	facts := V2Facts{}
+func computeFacts(pos *chess.Position, moves []chess.Move) Facts {
+	facts := Facts{}
 	for i := range moves {
 		move := moves[i]
 		if move.HasTag(chess.Check) {
@@ -242,14 +242,14 @@ func isKingMove(pos *chess.Position, from chess.Square) bool {
 
 func square(sq chess.Square) string { return sq.String() }
 
-// ComposeTrace replays recorded judgments through ComposeV2 and checks that each
+// ComposeTrace replays recorded judgments through Compose and checks that each
 // ply yields the move the trace recorded, so a test compares the rule against the
 // recording instead of trusting either.
-func ComposeTrace(trace systemone.Trace) ([]V2Decision, error) {
+func ComposeTrace(trace systemone.Trace) ([]Composed, error) {
 	pos := chess.StartingPosition()
-	out := make([]V2Decision, 0, len(trace.Plies))
+	out := make([]Composed, 0, len(trace.Plies))
 	for _, ply := range trace.Plies {
-		decision, _, err := ComposeV2(pos, ply.Judgments)
+		decision, _, err := Compose(pos, ply.Judgments)
 		if err != nil {
 			return nil, err
 		}

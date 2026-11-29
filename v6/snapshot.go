@@ -92,7 +92,7 @@ func (s *Snapshot) String() string {
 
 // clone copies the parts a transition may change, so a snapshot can be held by
 // subscribers while the actor moves on. The context is shared until an action
-// replaces it, which is why Assign copies the map it merges.
+// replaces it, which is why Patch copies the map it merges.
 func (s *Snapshot) clone() *Snapshot {
 	next := *s
 	next.config = append([]*StateNode(nil), s.config...)

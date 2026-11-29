@@ -20,13 +20,13 @@ func judgments() []systemone.Judgment {
 
 // The v2 turn runs as a v6 machine: invoke the judge, then a choice state composes
 // the move, then the turn is final.
-func TestV2Machine_RunsOneTurn(t *testing.T) {
-	machine := chessmatch.V2Machine(chessmatch.V2Options{
+func TestTurnMachine_RunsOneTurn(t *testing.T) {
+	machine := chessmatch.TurnMachine(chessmatch.TurnOptions{
 		Judgments: func(context.Context, chessmatch.Turn) ([]systemone.Judgment, error) {
 			return judgments(), nil
 		},
 	})
-	machine = machine.WithContext(chessmatch.V2Snapshot{
+	machine = machine.WithContext(chessmatch.TurnState{
 		Turn: chessmatch.Turn{FEN: "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"},
 	})
 	actor := xs6.CreateActor(machine).Start()
@@ -39,7 +39,7 @@ func TestV2Machine_RunsOneTurn(t *testing.T) {
 	if snapshot.Value != "played" {
 		t.Fatalf("value = %v, want played", snapshot.Value)
 	}
-	state := snapshot.Context.(chessmatch.V2Snapshot)
+	state := snapshot.Context.(chessmatch.TurnState)
 	if state.Move == "" || state.Rule == "" {
 		t.Fatalf("turn = %+v, want a move and the rule that chose it", state)
 	}
@@ -50,11 +50,11 @@ func TestV2Machine_RunsOneTurn(t *testing.T) {
 
 // The after timeout wins when the judge never answers, driven by the simulated
 // clock, so the test does not sleep.
-func TestV2Machine_TimesOut(t *testing.T) {
+func TestTurnMachine_TimesOut(t *testing.T) {
 	clock := xs6.NewSimulatedClock()
 	block := make(chan struct{})
 	defer close(block)
-	machine := chessmatch.V2Machine(chessmatch.V2Options{
+	machine := chessmatch.TurnMachine(chessmatch.TurnOptions{
 		Timeout: time.Second,
 		Clock:   clock,
 		Judgments: func(ctx context.Context, _ chessmatch.Turn) ([]systemone.Judgment, error) {
@@ -65,7 +65,7 @@ func TestV2Machine_TimesOut(t *testing.T) {
 			return judgments(), nil
 		},
 	})
-	machine = machine.WithContext(chessmatch.V2Snapshot{
+	machine = machine.WithContext(chessmatch.TurnState{
 		Turn: chessmatch.Turn{FEN: "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"},
 	})
 	actor := xs6.CreateActor(machine).Start()

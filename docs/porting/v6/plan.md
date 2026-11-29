@@ -27,7 +27,8 @@ Status: rungs 1 to 3 of the ladder are in. Go 1.27 is the floor in both modules,
 | deep history and choice states (a `Choice` function, as v6 requires) | 3 tests |
 | `xstate/fsm` subpath: `createFSM`, `initialState`, `transition` | `v6/fsm`, 5 tests |
 | `snapshot.children` in step with the running children | 1 test |
-| the v2 match turn running as a v6 machine (invoke, after, choice) | `examples/chessmatch/v2machine.go`, 2 tests |
+| the v2 match turn running as a v6 machine (invoke, after, choice) | `examples/chessmatch/v2machine.go` and `badukmatch/v2machine.go`, 4 tests |
+| API names audited against the beta | `docs/porting/v6/api-names.md`, 77 rows |
 | persistence refuses a snapshot with running children | 1 test, with the reason in the error |
 
 Child actors run through the same effect queue as async logic: a machine named in

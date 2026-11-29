@@ -40,7 +40,7 @@ func atariPosition(t *testing.T) position {
 // JS: (Go-only, v2) a group in atari is saved, and the trace says which rule did it
 func TestV2_SavesGroupInAtari(t *testing.T) {
 	p := atariPosition(t)
-	decision, facts, err := ComposeV2(p, answer(PlanDefend, "no", "no"))
+	decision, facts, err := Compose(p, answer(PlanDefend, "no", "no"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -62,7 +62,7 @@ func TestV2_SavesGroupInAtari(t *testing.T) {
 // JS: (Go-only, v2) an open board plays toward the center when big_point is yes
 func TestV2_EmptyBoardPlaysCenter(t *testing.T) {
 	p := newPosition(9)
-	decision, facts, err := ComposeV2(p, answer(PlanExpand, "no", "yes"))
+	decision, facts, err := Compose(p, answer(PlanExpand, "no", "yes"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -76,7 +76,7 @@ func TestV2_EmptyBoardPlaysCenter(t *testing.T) {
 
 // JS: (Go-only, v2) a missing judgment is an error, never a silent default
 func TestV2_MissingJudgmentIsAnError(t *testing.T) {
-	_, _, err := ComposeV2(newPosition(9), []systemone.Judgment{{Question: QPlan, Answer: PlanExpand}})
+	_, _, err := Compose(newPosition(9), []systemone.Judgment{{Question: QPlan, Answer: PlanExpand}})
 	var missing *systemone.MissingError
 	if !errors.As(err, &missing) {
 		t.Fatalf("err = %v, want a MissingError", err)

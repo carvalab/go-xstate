@@ -20,14 +20,14 @@ func judgments() []systemone.Judgment {
 
 // The v2 baduk turn runs as a v6 machine: invoke the judge, a choice state composes
 // the point, the turn is final. Same shape as the chess turn.
-func TestV2Machine_RunsOneTurn(t *testing.T) {
-	machine := badukmatch.V2Machine(badukmatch.V2Options{
-		Judgments: func(context.Context, badukmatch.V2Turn) ([]systemone.Judgment, error) {
+func TestTurnMachine_RunsOneTurn(t *testing.T) {
+	machine := badukmatch.TurnMachine(badukmatch.TurnOptions{
+		Judgments: func(context.Context, badukmatch.Position) ([]systemone.Judgment, error) {
 			return judgments(), nil
 		},
 	})
-	machine = machine.WithContext(badukmatch.V2Snapshot{
-		Turn: badukmatch.V2Turn{Size: 9, Cells: ".................................................................................", Black: true},
+	machine = machine.WithContext(badukmatch.TurnState{
+		Position: badukmatch.Position{Size: 9, Cells: ".................................................................................", Black: true},
 	})
 	actor := xs6.CreateActor(machine).Start()
 	defer actor.Stop()
@@ -39,27 +39,27 @@ func TestV2Machine_RunsOneTurn(t *testing.T) {
 	if snapshot.Value != "played" {
 		t.Fatalf("value = %v, want played", snapshot.Value)
 	}
-	state := snapshot.Context.(badukmatch.V2Snapshot)
+	state := snapshot.Context.(badukmatch.TurnState)
 	if state.Move != "E5" {
 		t.Fatalf("move = %q, want E5: an open board plays the centre", state.Move)
 	}
 }
 
 // The after timeout fires on the simulated clock, so the test does not sleep.
-func TestV2Machine_TimesOut(t *testing.T) {
+func TestTurnMachine_TimesOut(t *testing.T) {
 	clock := xs6.NewSimulatedClock()
 	block := make(chan struct{})
 	defer close(block)
-	machine := badukmatch.V2Machine(badukmatch.V2Options{
+	machine := badukmatch.TurnMachine(badukmatch.TurnOptions{
 		Timeout: time.Second,
 		Clock:   clock,
-		Judgments: func(ctx context.Context, _ badukmatch.V2Turn) ([]systemone.Judgment, error) {
+		Judgments: func(ctx context.Context, _ badukmatch.Position) ([]systemone.Judgment, error) {
 			<-ctx.Done()
 			return nil, ctx.Err()
 		},
 	})
-	machine = machine.WithContext(badukmatch.V2Snapshot{
-		Turn: badukmatch.V2Turn{Size: 9, Cells: ".................................................................................", Black: true},
+	machine = machine.WithContext(badukmatch.TurnState{
+		Position: badukmatch.Position{Size: 9, Cells: ".................................................................................", Black: true},
 	})
 	actor := xs6.CreateActor(machine).Start()
 	defer actor.Stop()

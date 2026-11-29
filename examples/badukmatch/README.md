@@ -23,7 +23,7 @@ describes:
 - code answers everything it can answer exactly, and those **facts** never reach the
   model: groups in atari, the liberties of the weakest group, and the stones on the
   board. Saving a group in atari is arithmetic, so a fact chooses that move;
-- `ComposeV2` in `v2.go` chooses among legal points using facts the rules already
+- `Compose` in `v2.go` chooses among legal points using facts the rules already
   compute: groups with one liberty, liberties of the weakest group, space gained,
   stones of the other color next to the point, and distance to the center;
 - each ply records the judgments, the point, and the rule that chose it, so a lost

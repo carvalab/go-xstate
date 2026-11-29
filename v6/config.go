@@ -139,24 +139,26 @@ func TransitionFor(event, target string, actions ...Action) Transition {
 	return Transition{Event: event, Target: target, Actions: actions}
 }
 
-// Assign returns an action that merges the returned values into a map context.
-// v6 has no assign action; a transition or entry function returns a patch. This
-// is the Go spelling of that patch for contexts held as maps.
-func Assign(patch func(ctx any) map[string]any) Action {
+// Patch returns an action that merges a shallow patch into a map context.
+//
+// v6 has no patch constructor: a transition or entry function returns `{ context }`
+// directly. Go actions return nothing, so this is the smallest Go form of that idea,
+// and it is the only context-patching helper in the package.
+func Patch(values map[string]any) Action {
 	return func(s *Snapshot, _ Event) {
 		if s.Context == nil {
 			s.Context = map[string]any{}
 		}
-		merged, ok := s.Context.(map[string]any)
+		current, ok := s.Context.(map[string]any)
 		if !ok {
-			panic("v6: Assign needs a map context, got a different type")
+			panic("v6: Patch needs a map context, got a different type")
 		}
-		next := make(map[string]any, len(merged))
-		for k, v := range merged {
-			next[k] = v
+		next := make(map[string]any, len(current)+len(values))
+		for key, value := range current {
+			next[key] = value
 		}
-		for k, v := range patch(merged) {
-			next[k] = v
+		for key, value := range values {
+			next[key] = value
 		}
 		s.Context = next
 	}
@@ -197,9 +199,4 @@ func After(delay time.Duration, target string, actions ...Action) AfterConfig {
 // InvokeOn starts logic named in Sources.Actors when the state is entered.
 func InvokeOn(id, src string, onDone ...Transition) InvokeConfig {
 	return InvokeConfig{ID: id, Src: src, OnDone: onDone}
-}
-
-// Patch merges a fixed set of values into a map context.
-func Patch(values map[string]any) Action {
-	return Assign(func(any) map[string]any { return values })
 }

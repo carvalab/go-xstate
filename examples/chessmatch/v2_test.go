@@ -22,14 +22,14 @@ func answer(plan string, kingSafe, forcing string) []systemone.Judgment {
 func TestV2_ComposeIsDeterministic(t *testing.T) {
 	pos := chess.StartingPosition()
 	judgments := answer(chessmatch.PlanDevelop, "yes", "no")
-	first, facts, err := chessmatch.ComposeV2(pos, judgments)
+	first, facts, err := chessmatch.Compose(pos, judgments)
 	if !facts.InCheck == false && facts.MateInOne {
 		t.Fatalf("facts look wrong for the starting position: %+v", facts)
 	}
 	if err != nil {
 		t.Fatal(err)
 	}
-	second, _, err := chessmatch.ComposeV2(pos, judgments)
+	second, _, err := chessmatch.Compose(pos, judgments)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -56,11 +56,11 @@ func TestV2_KingSafetyJudgmentChangesTheMove(t *testing.T) {
 	pos := mustPosition(t, "8/8/4k3/8/8/8/P7/6K1 w - - 0 1")
 
 	// The question is "is the king under pressure", so yes means pressure.
-	safe, _, err := chessmatch.ComposeV2(pos, answer(chessmatch.PlanImprove, "no", "no"))
+	safe, _, err := chessmatch.Compose(pos, answer(chessmatch.PlanImprove, "no", "no"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	unsafe, _, err := chessmatch.ComposeV2(pos, answer(chessmatch.PlanImprove, "yes", "no"))
+	unsafe, _, err := chessmatch.Compose(pos, answer(chessmatch.PlanImprove, "yes", "no"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -101,7 +101,7 @@ func TestV2_TraceMismatchIsReported(t *testing.T) {
 
 // JS: (Go-only, v2) a missing judgment is an error, never a silent default
 func TestV2_MissingJudgmentIsAnError(t *testing.T) {
-	_, _, err := chessmatch.ComposeV2(chess.StartingPosition(), []systemone.Judgment{
+	_, _, err := chessmatch.Compose(chess.StartingPosition(), []systemone.Judgment{
 		{Question: chessmatch.QPlan, Answer: chessmatch.PlanDevelop},
 	})
 	var missing *systemone.MissingError

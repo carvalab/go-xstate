@@ -8,7 +8,7 @@ import (
 
 // V2 is the System One shape of this example. v1 gives the model the board and
 // the legal moves and takes one move back. v2 asks four small questions, and
-// ComposeV2 picks the move from the answers plus the facts the rules already
+// Compose picks the move from the answers plus the facts the rules already
 // hold: liberties, groups in atari, and who is stronger where.
 //
 // See https://typesafe.ai/blog/dont-call-it-a-decision-model
@@ -24,8 +24,8 @@ const (
 	QPlan = "plan"
 )
 
-// V2Facts is what code answers exactly for one position.
-type V2Facts struct {
+// Facts is what code answers exactly for one position.
+type Facts struct {
 	GroupsInAtari    int `json:"groups_in_atari"`
 	WeakestLiberties int `json:"weakest_liberties"`
 	MyStones         int `json:"my_stones"`
@@ -40,28 +40,28 @@ const (
 	PlanEndgame = "endgame"
 )
 
-// V2Questions is what the model is asked on every turn, and nothing else.
-var V2Questions = []string{QOpponentStrong, QBigPoint, QPlan}
+// Questions is what the model is asked on every turn, and nothing else.
+var Questions = []string{QOpponentStrong, QBigPoint, QPlan}
 
-// V2Decision is the move the rule chose, and which rule chose it.
-type V2Decision struct {
+// Composed is the move the rule chose, and which rule chose it.
+type Composed struct {
 	Move  string
 	Rule  string
 	Score int
 }
 
-// ComposeV2 picks a legal move from the judgments and the position, and returns the
+// Compose picks a legal move from the judgments and the position, and returns the
 // facts it computed too.
 //
 // The rule never asks the model a question code can answer: a group in atari is
 // arithmetic, so the saving move is chosen from the facts, not from a judgment.
-func ComposeV2(p position, judgments []systemone.Judgment) (V2Decision, V2Facts, error) {
-	if err := systemone.Answered(judgments, V2Questions); err != nil {
-		return V2Decision{}, V2Facts{}, err
+func Compose(p position, judgments []systemone.Judgment) (Composed, Facts, error) {
+	if err := systemone.Answered(judgments, Questions); err != nil {
+		return Composed{}, Facts{}, err
 	}
 	moves := p.legalMoves()
 	if len(moves) == 0 {
-		return V2Decision{}, V2Facts{}, errors.New("badukmatch: no legal moves")
+		return Composed{}, Facts{}, errors.New("badukmatch: no legal moves")
 	}
 	mine := p.toPlay()
 	facts := computeFacts(p, mine)
@@ -69,7 +69,7 @@ func ComposeV2(p position, judgments []systemone.Judgment) (V2Decision, V2Facts,
 	big := systemone.Yes(judgments, QBigPoint)
 	plan := systemone.Answer(judgments, QPlan)
 
-	best := V2Decision{Score: -1 << 30}
+	best := Composed{Score: -1 << 30}
 	for _, move := range moves {
 		if move == "pass" {
 			continue
@@ -107,18 +107,18 @@ func ComposeV2(p position, judgments []systemone.Judgment) (V2Decision, V2Facts,
 			score += adjacentStones(p, move, other(mine)) * 15
 		}
 		if score > best.Score || (score == best.Score && (best.Move == "" || move < best.Move)) {
-			best = V2Decision{Move: move, Rule: rule, Score: score}
+			best = Composed{Move: move, Rule: rule, Score: score}
 		}
 	}
 	if best.Move == "" {
-		return V2Decision{Move: "pass", Rule: "pass"}, facts, nil
+		return Composed{Move: "pass", Rule: "pass"}, facts, nil
 	}
 	return best, facts, nil
 }
 
 // computeFacts answers what code can answer exactly. None of it reaches the model.
-func computeFacts(p position, mine byte) V2Facts {
-	facts := V2Facts{}
+func computeFacts(p position, mine byte) Facts {
+	facts := Facts{}
 	facts.GroupsInAtari, facts.WeakestLiberties = atRisk(p, mine)
 	for index := 0; index < len(p.cells); index++ {
 		switch p.cells[index] {
@@ -258,11 +258,11 @@ func other(color byte) byte {
 
 // ComposeTrace replays recorded judgments and checks each ply against the
 // recording's move.
-func ComposeTrace(trace systemone.Trace, start position) ([]V2Decision, error) {
+func ComposeTrace(trace systemone.Trace, start position) ([]Composed, error) {
 	p := start
-	out := make([]V2Decision, 0, len(trace.Plies))
+	out := make([]Composed, 0, len(trace.Plies))
 	for _, ply := range trace.Plies {
-		decision, _, err := ComposeV2(p, ply.Judgments)
+		decision, _, err := Compose(p, ply.Judgments)
 		if err != nil {
 			return nil, err
 		}
